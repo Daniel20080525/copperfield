@@ -143,6 +143,7 @@ export class World {
     this.lights = [];
     this.bounds = { x0: -60, z0: -60, x1: 60, z1: 60 };
     this.items = [];
+    this.quests = [];
   }
   add(o) { this.root.add(o); return o; }
   block(x0, z0, x1, z1) { this.colliders.push({ x0: Math.min(x0, x1), z0: Math.min(z0, z1), x1: Math.max(x0, x1), z1: Math.max(z0, z1) }); }
@@ -483,6 +484,17 @@ export function memento(W, id, x, z, y, label, text) {
   g.position.set(x, y, z); W.add(g);
   W.updaters.push((t) => { gem.rotation.y = t * 1.5; gem.position.y = Math.sin(t * 2 + x) * .06; });
   W.items.push({ id, x, z, obj: g, label, text });
+  return g;
+}
+// 推動劇情的關鍵物品（藍白色光，只在需要它的時候出現）
+export function quest(W, id, x, z, y, label, text) {
+  const g = new THREE.Group();
+  const gem = new THREE.Mesh(new THREE.OctahedronGeometry(.18, 0), new THREE.MeshStandardMaterial({ color: 0xd8f0ff, emissive: 0x7ac0ff, emissiveIntensity: 2 }));
+  g.add(gem); const L = new THREE.PointLight(0x9ad0ff, 2.5, 4); g.add(L);
+  const halo = new THREE.Mesh(new THREE.RingGeometry(.28, .34, 24), new THREE.MeshBasicMaterial({ color: 0xbfe4ff, transparent: true, opacity: .7, side: THREE.DoubleSide })); g.add(halo);
+  g.position.set(x, y, z); g.visible = false; W.add(g);
+  W.updaters.push((t) => { gem.rotation.y = t * 2.2; gem.position.y = Math.sin(t * 2.5) * .08; halo.rotation.x = t; halo.rotation.y = t * .7; });
+  W.quests.push({ id, x, z, obj: g, label, text, quest: true });
   return g;
 }
 export { THREE, rr, hex };

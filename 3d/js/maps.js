@@ -60,6 +60,7 @@ export const MAPS = {
       for (let i = 0; i < 6; i++) W.add(cyl(.12, .08, .04, mat("paint", { color: 0xeaeaf0 }), 10, 3 + i * .4, 1.25, -10.55));
       K.barrel(W, 7, -2.2); K.barrel(W, 6.2, -2); K.crate(W, 7, -10.2, .7);
       K.memento(W, "rk_croc", 3.6, -6.2, 1.0, "佩格蒂的鈕扣", "佩格蒂又胖又結實。每次她用力抱住小大衛，背後衣服的鈕扣就會「啪」地飛掉一兩顆。大衛說，佩格蒂抱過他之後，客廳地上總能撿到鈕扣。");
+      K.quest(W, "q_croc", 4, -10.2, 1.35, "鱷魚書", "一本講鱷魚的故事書，書頁都被翻得軟軟的。佩格蒂最愛聽小大衛念這本書給她聽。");
       K.lamp(W, 3.8, -6.2, .8);
       // ---- 花園（東）
       for (const [x, z, c] of [[10, 4, [0xd04a6a, 0xf0d050]], [14, 4, [0xe8e8ff, 0x9a5ad0]], [10, 9, [0xf08a4a, 0xf0d050]], [14, 9, [0xd04a6a, 0xe8e8ff]]]) K.flowerBed(W, x, z, 3, 1.4, c);
@@ -151,6 +152,7 @@ export const MAPS = {
       // 貝殼與海灘
       for (let i = 0; i < 40; i++) { const s = new THREE.Mesh(new THREE.SphereGeometry(.05 + rnd() * .04, 6, 4, 0, Math.PI * 2, 0, Math.PI / 2), mat("paint", { color: [0xf0e8d8, 0xe8c8b0, 0xd8d0e0][i % 3] })); s.position.set(-30 + rnd() * 60, 0, 10 + rnd() * 6); W.add(s); }
       K.memento(W, "ym_shell", -6, 14.5, .3, "船尾的小房間", "船屋旁邊的小棚子裡，龍蝦、螃蟹和小龍蝦扭成一大團。大衛睡在船尾的小房間，牆上掛著一面用牡蠣殼鑲邊的小鏡子，空氣裡永遠有魚的味道——他覺得這是全世界最棒的房間。");
+      K.quest(W, "q_shell", -15, 15, .35, "最漂亮的貝殼", "一枚粉紅色、帶著螺紋的貝殼，在陽光下閃閃發亮。小艾蜜莉一定會喜歡。");
       // 木堤
       const deck = box(2.6, .2, 18, mat("wood", { rx: 1, ry: 6 }), 14, .25, 22, true); W.add(deck);
       for (let z = 14; z <= 30; z += 2.5) for (const sx of [12.8, 15.2]) W.add(cyl(.12, .12, 1.6, mat("darkwood"), 6, sx, -.3, z));
@@ -163,6 +165,7 @@ export const MAPS = {
       K.bed(W, -25.5, -27, Math.PI / 2); K.chair(W, -23, -26, 0); K.fireplace(W, -21, -26, -Math.PI / 2, true);
       const box2 = box(.6, .4, .4, mat("darkwood"), -25.6, .4, -24.6); W.add(box2);
       K.memento(W, "ym_box", -25.6, -24.6, .85, "巴吉斯的錢箱", "巴吉斯先生總說自己「有點緊」，其實他把積蓄都藏在床底下的箱子裡，箱子上寫著「舊衣服」。");
+      K.quest(W, "q_rope", -16, -2.6, 1.2, "救生繩", "一捆粗粗的麻繩，是漁夫們綁船用的。暴風雨這麼大，也許用得上。");
       // 遠處小鎮
       townRow(W, -40, -44, 40, 7.5, ["brick", "plaster"], 7);
       // 燈塔
@@ -219,7 +222,8 @@ export const MAPS = {
       K.tree(W, -14, 2, 1.1); K.tree(W, 14, 3, 1.2); K.tree(W, -15, -18, 1); K.tree(W, 15, -18, 1.1);
       bench(W, -10, 5, 0); bench(W, 10, 5, 0);
       const placard = box(.7, .5, .03, mat("paper"), 6, 1.2, 4); W.add(placard); W.add(cyl(.03, .03, 1.2, mat("darkwood"), 5, 6, .6, 4.05));
-      K.memento(W, "sl_placard", 6, 4.2, 1.6, "被借走的七先令", "大衛剛到學校，斯提福茲就「替他保管」身上的七先令，順手拿去買了醋栗酒和杏仁蛋糕，晚上在宿舍請大家開派對。大衛一點也不生氣——他只覺得能被斯提福茲照顧，是一件光榮的事。");
+      K.memento(W, "sl_placard", -8, 5.2, .7, "被借走的七先令", "大衛剛到學校，斯提福茲就「替他保管」身上的七先令，順手拿去買了醋栗酒和杏仁蛋糕，晚上在宿舍請大家開派對。大衛一點也不生氣——他只覺得能被斯提福茲照顧，是一件光榮的事。");
+      K.quest(W, "q_placard", 6, 4.3, 1.3, "告示牌", "牌子上寫著：「小心他，他會咬人。」謨士東先生交代過，大衛一進學校就得把它背在背上。");
       // 小屋：校長太太的客廳
       house(W, { x: -14, z: -4, w: 7, d: 6, h: 3, wallTex: "brick", inTex: "greenpaper", roofTex: "roof", roofH: 2, doors: [{ side: "e", at: .5 }], lit: true });
       K.armchair(W, -15.5, -5, Math.PI / 2, 0x4a3a5a); K.table(W, -13.5, -5.5, 0, 1, .8, 0xe8e0d0); K.fireplace(W, -17.3, -4, Math.PI / 2, true);
@@ -315,6 +319,7 @@ export const MAPS = {
       K.bed(W, 31, 13, -Math.PI / 2); K.desk(W, 25, 13.5, Math.PI / 2); K.candle(W, 25, 13.5, .82); K.armchair(W, 28, 13.6, Math.PI, 0x5a4a3a);
       for (let i = 0; i < 3; i++) K.crate(W, 26 + i * .8, 9, .6);
       K.memento(W, "ld_luggage", 26.8, 9, .9, "房東克魯普太太", "大衛在倫敦租房時，房東克魯普太太常說自己「抽筋」，一定要喝點白蘭地才會好。她喝的當然是大衛櫃子裡的白蘭地，而且抽筋的次數越來越多。");
+      K.quest(W, "q_shorthand", 16, -4.2, 1.3, "速記課本", "一本講速記的小書，滿頁都是點點、圓圈和彎彎曲曲的線條。聽說學會了，就能當國會的速記員。");
       S(38, 8, { t: "brick" });
       // 暗巷：兩側高牆、霧、盡頭是河邊的破屋
       wall(W, { x0: -1.6, z0: 15, x1: -1.6, z1: 24, h: 6, m: mat("brick") }); wall(W, { x0: 1.6, z0: 15, x1: 1.6, z1: 24, h: 6, m: mat("brick") });
@@ -361,7 +366,8 @@ export const MAPS = {
       // 二手衣店（大衛賣掉外套的地方）
       house(W, { x: -16, z: -32, w: 6, d: 5, h: 3, wallTex: "plaster", inTex: "plaster", roofTex: "thatch", roofH: 2, doors: [{ side: "e", at: .5 }], lit: true });
       K.sign(W, -12.8, -32, Math.PI / 2, "收購舊衣", 2);
-      K.memento(W, "rd_jacket", -10.6, -32, 1.1, "白色的懸崖", "多佛的海邊懸崖是白色的，因為整片都是白堊——就是做粉筆的那種石頭。這裡是英國離歐洲大陸最近的地方，天氣好的時候，可以隔著海峽看見法國。");
+      K.memento(W, "rd_jacket", 7, -62, .6, "白色的懸崖", "多佛的海邊懸崖是白色的，因為整片都是白堊——就是做粉筆的那種石頭。這裡是英國離歐洲大陸最近的地方，天氣好的時候，可以隔著海峽看見法國。");
+      K.quest(W, "q_coins", -8.3, -32, 1.1, "賣外套換來的錢", "舊衣店老闆一直喊「喔，我的肺！我的肝！」，最後只肯付幾個便士。可是有了這點錢，大衛才能繼續往多佛走。");
       W.block(-19.5, -35, -12.5, -29); // 店在樹籬外，不讓走進去
       // 遠處的教堂尖塔（坎特伯雷）
       const sp = new THREE.Mesh(new THREE.ConeGeometry(2, 14, 6), mat("stone")); sp.position.set(30, 7, -90); W.add(sp); W.add(box(6, 16, 6, mat("stone"), 30, 8, -90));
@@ -451,6 +457,7 @@ export const MAPS = {
       for (let i = 0; i < 4; i++) { const d = box(2.4, .06, .5, mat("darkwood"), -.6 + (i % 2) * 4, .78, 15 + Math.floor(i / 2) * 1.4); W.add(d); W.blockMesh(d); }
       K.desk(W, 4, 17, Math.PI); K.shelf(W, 9, 17.6, Math.PI, 2, 2);
       K.memento(W, "ct_dict", 4, 17, 1.05, "斯特朗博士的字典", "博士花了好多年編一本希臘字根字典。照他的速度，學生們估計還要一千六百四十九年才編得完。");
+      K.quest(W, "q_ledger", -20.6, 11.6, .95, "米考伯的證據", "一疊用細繩綁好的帳冊和信件，是米考伯先生偷偷抄下來的。上面記著烏利亞怎麼一步步騙走威克菲爾先生的錢。");
       K.flowerBed(W, -4, 6.5, 3, .8); K.flowerBed(W, 12, 6.5, 3, .8); bench(W, 4, 7, 0);
       // 大教堂（遠景）
       const cx = 22, cz = -24;
@@ -524,6 +531,7 @@ export const MAPS = {
       W.updaters.push((t) => { jip.position.x = 10 + Math.sin(t * .7) * 3; jip.position.z = 9 + Math.cos(t * .5) * 2; jip.rotation.y = -Math.cos(t * .7) * 1.2; jip.position.y = Math.abs(Math.sin(t * 8)) * .05; });
       K.memento(W, "sp_jip", 6, 9, .5, "斯本洛先生的遺囑", "斯本洛先生是專門處理遺囑的律師，常提醒別人要把身後事安排好。沒想到他在坐馬車時突然去世，自己卻沒有留下任何遺囑，財產也比大家以為的少得多。");
       K.memento(W, "sp_flower", -4, -4, .6, "博士公堂", "斯本洛的事務所在「博士公堂」，那是倫敦一個很古老的法庭，專門處理遺囑、婚姻和海上的案件。大衛覺得那裡安靜又懶洋洋的，像一間讓人想打瞌睡的老俱樂部。");
+      K.quest(W, "q_bouquet", -8.5, 9, .7, "一束花", "從花圃裡摘下的天竺葵和玫瑰。第一次見到朵拉，總不能空著手。");
       W.spot("spawn", 0, 20, Math.PI);
       W.spots.garden = { x: 2, z: 3, ry: Math.PI / 2, r: 1 };
       W.spot("gazebo", 12, 10.8, Math.PI);
@@ -552,6 +560,7 @@ export const MAPS = {
       K.desk(W, 5.5, -11, 0); K.candle(W, 5.9, -11, .82); K.chair(W, 5.5, -10.2, Math.PI); K.shelf(W, 7.5, -8, -Math.PI / 2, 2.4, 2.2); K.shelf(W, 4, -12.2, 0, 2, 2.2);
       for (let i = 0; i < 8; i++) W.add(box(.3, .01, .22, mat("paper"), 4.3 + (i % 4) * .2, .81 + Math.floor(i / 4) * .015, -11 + (i % 2) * .05, false));
       K.memento(W, "dh_manuscript", 5.2, -11, 1.05, "狄更斯最寵愛的孩子", "狄更斯說，在他所有的書裡，他最愛《塊肉餘生錄》，稱它是自己「最寵愛的孩子」。大衛當過國會速記員、後來成為小說家——這也正是狄更斯自己走過的路。");
+      K.quest(W, "q_letter", 6.3, -11, 1.05, "寫給姑姑們的信", "大衛寫了一封很長、很誠懇的信，請朵拉的兩位姑姑同意他去看朵拉。他改了好幾遍，才敢封起來。");
       // 花園
       K.flowerBed(W, -6, 3, 3, 1.2); K.flowerBed(W, 6, 3, 3, 1.2, [0xe8e8ff, 0xe86a8a]); K.tree(W, -12, 8, 1.3); K.tree(W, 12, 10, 1.2); bench(W, 8, 9, -Math.PI / 2);
       K.fence(W, -16, 16, -1.2, 16, 0xf0ece0, .9); K.fence(W, 1.2, 16, 16, 16, 0xf0ece0, .9);

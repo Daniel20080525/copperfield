@@ -4,7 +4,7 @@ import { World, mat, windowGlow } from "./kit.js";
 import { Person } from "./people.js";
 import { BEATS, heroFor, MAP_NAMES } from "./beats.js";
 import { MAPS } from "./maps.js";
-import { ITEMS } from "./items.js";
+import { ITEMS, QUESTS } from "./items.js";
 
 const $ = (id) => document.getElementById(id);
 const SAVE = "cf3d_save_v1";
@@ -146,7 +146,15 @@ function placeCast(beat) {
   // 地圖自帶的路人
   (world.extras || []).forEach(([id, x, z, ry]) => { if (npcs[id]) return; const p = new Person(id); p.root.position.set(x, 0, z); p.root.rotation.y = ry || 0; world.root.add(p.root); npcs["_" + id + x] = p; });
 }
+const needMissing = (b) => !!(b && b.need && !save.items.includes(b.need));
+function questFor(b) { return world.quests.find((q) => q.id === b.need); }
+function refreshObj() {
+  const b = BEATS[beatIdx]; if (!b) return;
+  if (needMissing(b)) { const q = questFor(b); $("objT").innerHTML = `<span class="need">先找到：${q ? q.label : "關鍵物品"}</span><div class="hintline">${b.needHint || ""}</div>`; }
+  else $("objT").textContent = b.obj;
+}
 function targetPos(beat) {
+  if (needMissing(beat)) { const q = questFor(beat); if (q) return { x: q.x, z: q.z }; }
   if (beat.npc && npcs[beat.npc]) { const p = npcs[beat.npc].root.position; return { x: p.x, z: p.z }; }
   const sp = world.spots[beat.at] || world.spots.spawn; return { x: sp.x, z: sp.z };
 }
@@ -191,7 +199,7 @@ async function goBeat(i, fromLoad = false) {
   if (mapChanged || fromLoad) spawnAt(b.auto ? b.at : (world.spots["from_" + (BEATS[i - 1]?.map)] ? "from_" + BEATS[i - 1].map : "spawn"));
   setTime(b.time, b.weather || "clear");
   placeCast(b);
-  $("objT").textContent = b.obj; $("objC").textContent = `第 ${b.ch + 1} 章・${window.STORY?.chapters[b.ch]?.title || ""}`;
+  refreshObj(); $("objC").textContent = `第 ${b.ch + 1} 章・${window.STORY?.chapters[b.ch]?.title || ""}`;
   if (mapChanged || fromLoad) { await fade(0, 600); banner(MAP_NAMES[b.map] || "", b.note || ""); }
   if (b.auto) { await sleep(900); await runBeat(); }
 }
@@ -263,7 +271,9 @@ function interact() {
 function pickItem(it) {
   if (!save.items.includes(it.id)) { save.items.push(it.id); store.set(SAVE, save); }
   it.obj.visible = false; ambient.chime();
-  showItem(it.label, it.text, `已收進收藏冊（${save.items.length} / ${ITEMS.length}）　點一下關閉`);
+  if (it.quest) { const b = BEATS[beatIdx]; refreshObj(); showItem("取得重要物品：" + it.label, it.text, `現在可以去：${b ? b.obj : ""}　（點一下關閉）`); $("item").classList.add("key"); return; }
+  $("item").classList.remove("key");
+  showItem(it.label, it.text, `已收進收藏冊（回憶 ${save.items.filter((i) => !i.startsWith("q_")).length} / ${ITEMS.length}）　點一下關閉`);
 }
 let itemOpen = false;
 function showItem(t, d, n) { $("itemT").textContent = t; $("itemD").textContent = d; $("itemN").textContent = n; $("item").classList.add("show"); itemOpen = true; clearTimeout(showItem.h); showItem.h = setTimeout(closeItem, 12000); }
@@ -282,7 +292,11 @@ function openAlbum() {
     if (got) d.onclick = () => { $("albumRead").innerHTML = `<h3>${it.label}</h3><p>${it.text}</p>`; };
     box.appendChild(d);
   }
-  $("albumN").textContent = `已收集 ${save.items.length} / ${ITEMS.length} 件回憶`;
+  const qh = document.createElement("div"); qh.className = "amap"; qh.textContent = "重要物品（推動劇情用）"; box.prepend(qh);
+  const qbox = document.createElement("div"); qh.after(qbox);
+  for (const q of QUESTS) { const got = save.items.includes(q.id); const d = document.createElement("button"); d.className = "aitem key" + (got ? "" : " locked"); d.innerHTML = got ? `<b>${q.label}</b>` : "<b>？？？</b>"; if (got) d.onclick = () => { $("albumRead").innerHTML = `<h3>${q.label}</h3><p>${q.text}</p>`; }; qbox.appendChild(d); }
+  const nMem = save.items.filter((i) => !i.startsWith("q_")).length, nQ = save.items.length - nMem;
+  $("albumN").textContent = `回憶 ${nMem} / ${ITEMS.length}　・　重要物品 ${nQ} / ${QUESTS.length}`;
   $("albumRead").innerHTML = "<p>點選左邊已收集的回憶，就能重新閱讀。沒找到的會顯示「？？？」，可以回到那個地方找找看。</p>";
   $("menu").style.display = "none"; $("album").style.display = "flex"; paused = true;
 }
@@ -388,7 +402,7 @@ function tick() {
     const tp = targetPos(b); marker.visible = true; marker.position.set(tp.x, 0, tp.z);
     marker.userData.ring.scale.setScalar(1 + Math.sin(T * 3) * .08); marker.userData.beam.material.opacity = .12 + Math.sin(T * 2) * .05;
     const d = Math.hypot(tp.x - player.x, tp.z - player.z);
-    nearTarget = d < 2.3;
+    nearTarget = d < 2.3 && !needMissing(b);
     // 指引箭頭
     const v = new THREE.Vector3(tp.x, 1.5, tp.z).project(camera);
     const on = v.z < 1 && Math.abs(v.x) < .9 && Math.abs(v.y) < .85;
@@ -398,10 +412,11 @@ function tick() {
   } else { marker.visible = false; nearTarget = false; $("arrow").style.display = "none"; }
   // 物品與路人
   nearItem = null; for (const it of world.items) if (it.obj.visible && !save.items.includes(it.id) && Math.hypot(it.x - player.x, it.z - player.z) < 1.6) nearItem = it;
+  for (const q of world.quests) { q.obj.visible = !!b && b.need === q.id && !save.items.includes(q.id) && !inStory; if (q.obj.visible && Math.hypot(q.x - player.x, q.z - player.z) < 1.8) nearItem = q; }
   world.items.forEach((it) => { if (save.items.includes(it.id)) it.obj.visible = false; });
   nearNpc = null; for (const k in npcs) { const p = npcs[k]; if (CHAT[p.id] && Math.hypot(p.root.position.x - player.x, p.root.position.z - player.z) < 1.8) nearNpc = p; }
   const act = $("bAct");
-  const label = itemOpen ? "關閉" : nearTarget ? (b?.npc ? "對話" : "查看") : nearItem ? "拾取" : nearNpc ? "攀談" : "";
+  const label = itemOpen ? "關閉" : nearTarget ? (b?.npc ? "對話" : "查看") : nearItem ? (nearItem.quest ? "取得" : "拾取") : nearNpc ? "攀談" : "";
   act.textContent = label; act.style.display = label && !inStory && !paused ? "flex" : "none";
   $("hint").textContent = !isTouch && label ? `按 E ${label}` : ""; $("hint").style.display = !isTouch && label && !inStory ? "block" : "none";
   if (bubble.p && $("bubble").style.display === "block") { const v = bubble.p.root.position.clone(); v.y = (bubble.p.ap.h || 1.7) + .5; v.project(camera); $("bubble").style.left = (v.x + 1) / 2 * innerWidth + "px"; $("bubble").style.top = (1 - v.y) / 2 * innerHeight + "px"; }
@@ -453,4 +468,4 @@ if (isTouch) document.body.classList.add("touch");
   // 標題畫面鏡頭慢慢繞
   const spin = () => { if ($("title").style.display === "flex") { camS.yaw += .0012; requestAnimationFrame(spin); } }; spin();
 })();
-window.__g = { goBeat: (i) => _goBeat(i, true), BEATS, get world() { return world; }, player, camS, runBeat };
+window.__g = { blocked: (x, z) => blockedAt(x, z), goBeat: (i) => _goBeat(i, true), BEATS, get world() { return world; }, player, camS, runBeat };
