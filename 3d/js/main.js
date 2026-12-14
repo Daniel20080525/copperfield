@@ -1,6 +1,6 @@
 // 《塊肉餘生錄》3D 版：主程式
 import * as THREE from "three";
-import { World, mat } from "./kit.js";
+import { World, mat, windowGlow } from "./kit.js";
 import { Person } from "./people.js";
 import { BEATS, heroFor, MAP_NAMES } from "./beats.js";
 import { MAPS } from "./maps.js";
@@ -26,6 +26,12 @@ Object.assign(sun.shadow.camera, { left: -28, right: 28, top: 28, bottom: -28, n
 sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.03;
 scene.add(sun); scene.add(sun.target);
 scene.fog = new THREE.Fog(0xcfd8e0, 40, 160);
+// 漸層天空
+const skyU = { top: { value: new THREE.Color(0x6a9ac8) }, bot: { value: new THREE.Color(0xdde6ea) } };
+const skyDome = new THREE.Mesh(new THREE.SphereGeometry(300, 24, 12), new THREE.ShaderMaterial({ uniforms: skyU, side: THREE.BackSide, depthWrite: false, fog: false,
+  vertexShader: "varying vec3 p; void main(){ p=normalize(position); gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }",
+  fragmentShader: "uniform vec3 top; uniform vec3 bot; varying vec3 p; void main(){ float h=clamp(p.y*1.6,0.,1.); gl_FragColor=vec4(mix(bot,top,pow(h,.7)),1.); }" }));
+skyDome.renderOrder = -1; scene.add(skyDome);
 function resize() { const w = innerWidth, h = innerHeight; renderer.setSize(w, h); camera.aspect = w / h; camera.updateProjectionMatrix(); }
 addEventListener("resize", resize); resize();
 
@@ -42,10 +48,12 @@ function setTime(time = "day", w = "clear") {
   if (w === "rain" || w === "storm" || w === "fog") { sky.lerp(new THREE.Color(0x6a7078), .6); fog.lerp(new THREE.Color(0x707880), .6); si *= w === "fog" ? .45 : .35; }
   if (w === "snow") { sky.lerp(new THREE.Color(0xc8d0dc), .4); fog.lerp(new THREE.Color(0xdde4ec), .5); }
   scene.background = sky; scene.fog.color = fog;
+  skyU.bot.value.copy(fog); skyU.top.value.copy(sky).multiplyScalar(time === "night" ? .5 : .78);
   scene.fog.near = w === "fog" ? 4 : w === "storm" ? 8 : w === "rain" ? 20 : 40;
   scene.fog.far = w === "fog" ? 45 : w === "storm" ? 70 : w === "rain" ? 110 : 170;
   sun.color.set(s.sun); sun.intensity = si; hemi.intensity = s.hemi * (w === "clear" ? 1 : .8);
   sun.userData.el = s.el; renderer.toneMappingExposure = s.exp;
+  windowGlow(time === "night" ? 1.4 : time === "dusk" ? .9 : (w === "rain" || w === "storm" || w === "fog") ? .5 : .12);
   if (rainPts) { scene.remove(rainPts); rainPts = null; }
   if (w === "rain" || w === "storm" || w === "snow") {
     const n = w === "storm" ? 9000 : w === "snow" ? 3000 : 5000; const g = new THREE.BufferGeometry(); const p = new Float32Array(n * 3);
@@ -320,6 +328,7 @@ function tick() {
   camera.lookAt(headV.x, headV.y + .1, headV.z);
   // 太陽跟著玩家（陰影範圍）
   const el = sun.userData.el ?? .9;
+  skyDome.position.set(player.x, 0, player.z);
   sun.position.set(player.x + 25 * Math.cos(el) * .7, 30 * Math.sin(el) + 8, player.z + 25 * Math.cos(el) * .7); sun.target.position.set(player.x, 0, player.z);
   // 天氣粒子
   if (rainPts) {

@@ -104,6 +104,9 @@ export function tex(name, rx = 1, ry = 1) {
 
 // ---------- 材質
 const MATS = {};
+const WINDOWS = [];
+// 白天窗戶是暗色玻璃，傍晚和夜裡亮起燈
+export function windowGlow(level) { for (const m of WINDOWS) m.emissiveIntensity = m.userData.lit ? level : .03; }
 export function mat(name, opts = {}) {
   const key = name + JSON.stringify(opts);
   if (MATS[key]) return MATS[key];
@@ -119,7 +122,7 @@ export function mat(name, opts = {}) {
     case "iron": m = solid(0x2a2a2a, .5, .6); break;
     case "glass": m = new THREE.MeshStandardMaterial({ color: 0xbfd8e6, roughness: .05, metalness: .1, transparent: true, opacity: .35 }); break;
     case "glow": m = new THREE.MeshBasicMaterial({ color: opts.color || 0xffd890 }); break;
-    case "window": m = new THREE.MeshStandardMaterial({ color: 0x223040, emissive: opts.color || 0xffc070, emissiveIntensity: opts.on ? 1.2 : 0.05, roughness: .2 }); break;
+    case "window": m = new THREE.MeshStandardMaterial({ color: 0x2a3a4a, emissive: opts.color || 0xffc070, emissiveIntensity: opts.on ? 1.2 : 0.05, roughness: .15, metalness: .3 }); m.userData.lit = !!opts.on; WINDOWS.push(m); break;
     case "cloth": m = solid(opts.color || 0x8a3030, .95); break;
     case "leaf": m = solid(opts.color || 0x4a6a30, .9); break;
     case "fire": m = new THREE.MeshBasicMaterial({ color: 0xff8a2a, transparent: true, opacity: .9 }); break;
@@ -167,8 +170,10 @@ export function cyl(r0, r1, h, m, seg = 12, x = 0, y = 0, z = 0) {
 // 讓貼圖依物體大小平鋪
 function uvScale(geo, sx, sy) { const uv = geo.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * sx, uv.getY(i) * sy); uv.needsUpdate = true; return geo; }
 
+const TILE = { cobble: 1.6, stone: 2.2, floor: 3, wood: 3, brick: 2.5, snow: 5, dirt: 3 };
 export function ground(W, w, d, texName, x = 0, z = 0, y = 0) {
-  const g = uvScale(new THREE.PlaneGeometry(w, d), w / 4, d / 4);
+  const ts = TILE[texName] || 4;
+  const g = uvScale(new THREE.PlaneGeometry(w, d), w / ts, d / ts);
   const m = new THREE.Mesh(g, mat(texName)); m.rotation.x = -Math.PI / 2; m.position.set(x, y, z); m.receiveShadow = true;
   W.add(m); return m;
 }
@@ -187,22 +192,30 @@ export function wall(W, { x0, z0, x1, z1, h = 3, t = 0.2, m, mIn, doors = [], wi
     mesh.position.set((a + b) / 2, (ya + yb) / 2, 0); mesh.castShadow = true; mesh.receiveShadow = true; grp.add(mesh);
     if (cam) W.camBlock.push(mesh);
   };
+  // 同一個水平位置的洞（例如一樓和二樓的窗）要一起切
+  const cols = [];
+  for (const o of holes) { let c = cols.find((k) => Math.abs(k.a - o.a) < .01 && Math.abs(k.b - o.b) < .01); if (!c) cols.push(c = { a: o.a, b: o.b, list: [] }); c.list.push(o); }
   let cur = 0;
-  for (const o of holes) {
-    piece(cur, o.a, 0, h);
-    piece(o.a, o.b, o.y1, h); piece(o.a, o.b, 0, o.y0);
-    if (!o.door) { // 窗玻璃與窗框
-      const gl = box(o.b - o.a, o.y1 - o.y0, 0.04, mat("window", { on: !!o.c.lit }), (o.a + o.b) / 2, (o.y0 + o.y1) / 2, 0, false); grp.add(gl);
-      const fm = mat("paint", { color: 0xe9e2d0 });
-      grp.add(box(o.b - o.a + .1, .06, t + .08, fm, (o.a + o.b) / 2, o.y0, 0));
-      grp.add(box(.05, o.y1 - o.y0, t + .06, fm, (o.a + o.b) / 2, (o.y0 + o.y1) / 2, 0));
-      grp.add(box(o.b - o.a, .04, t + .06, fm, (o.a + o.b) / 2, (o.y0 + o.y1) / 2, 0));
-    } else {
-      const fm = mat("darkwood");
-      grp.add(box(.1, o.y1, t + .1, fm, o.a, o.y1 / 2, 0)); grp.add(box(.1, o.y1, t + .1, fm, o.b, o.y1 / 2, 0)); grp.add(box(o.b - o.a + .2, .12, t + .1, fm, (o.a + o.b) / 2, o.y1, 0));
-      if (o.c.leaf) { const lf = box(o.b - o.a - .05, o.y1 - .05, .06, mat("darkwood"), 0, (o.y1) / 2, 0); lf.position.x = o.a + (o.b - o.a) / 2; lf.rotation.y = 0; const piv = new THREE.Group(); piv.position.set(o.a, 0, t / 2 + .05); lf.position.set((o.b - o.a) / 2, o.y1 / 2, 0); piv.add(lf); piv.rotation.y = -1.7; grp.add(piv); }
+  for (const c of cols) {
+    piece(cur, c.a, 0, h);
+    c.list.sort((p, q) => p.y0 - q.y0);
+    let y = 0;
+    for (const o of c.list) { piece(c.a, c.b, y, o.y0); y = o.y1; }
+    piece(c.a, c.b, y, h);
+    for (const o of c.list) {
+      if (!o.door) { // 窗玻璃與窗框
+        const gl = box(o.b - o.a, o.y1 - o.y0, 0.04, mat("window", { on: !!o.c.lit }), (o.a + o.b) / 2, (o.y0 + o.y1) / 2, 0, false); grp.add(gl);
+        const fm = mat("paint", { color: 0xe9e2d0 });
+        grp.add(box(o.b - o.a + .1, .06, t + .08, fm, (o.a + o.b) / 2, o.y0, 0));
+        grp.add(box(.05, o.y1 - o.y0, t + .06, fm, (o.a + o.b) / 2, (o.y0 + o.y1) / 2, 0));
+        grp.add(box(o.b - o.a, .04, t + .06, fm, (o.a + o.b) / 2, (o.y0 + o.y1) / 2, 0));
+      } else {
+        const fm = mat("darkwood");
+        grp.add(box(.1, o.y1, t + .1, fm, o.a, o.y1 / 2, 0)); grp.add(box(.1, o.y1, t + .1, fm, o.b, o.y1 / 2, 0)); grp.add(box(o.b - o.a + .2, .12, t + .1, fm, (o.a + o.b) / 2, o.y1, 0));
+        if (o.c.leaf) { const lf = box(o.b - o.a - .05, o.y1 - .05, .06, mat("darkwood"), 0, 0, 0); const piv = new THREE.Group(); piv.position.set(o.a, 0, t / 2 + .05); lf.position.set((o.b - o.a) / 2, o.y1 / 2, 0); piv.add(lf); piv.rotation.y = -1.7; grp.add(piv); }
+      }
     }
-    cur = o.b;
+    cur = c.b;
   }
   piece(cur, len, 0, h);
   // 碰撞：沿牆切段，跳過門洞
@@ -244,7 +257,7 @@ export function house(W, o) {
   // 地板
   const fl = box(w, .1, d, mat(floorTex, { rx: w / 3, ry: d / 3 }), 0, .02, 0, false); g.add(fl);
   // 樓上地板（第二層當天花板）
-  if (floors > 1) g.add(box(w, .15, d, mat("darkwood"), 0, h, 0, false));
+  if (floors > 1) g.add(box(w, .15, d, mat("paint", { color: 0xd9cfb8 }), 0, h, 0, false));
   // 天花板 + 屋頂（進屋時隱藏）
   const roof = new THREE.Group(); g.add(roof);
   const ceil = box(w, .12, d, mat("paint", { color: 0xd9cfb8 }), 0, H, 0, false); roof.add(ceil);

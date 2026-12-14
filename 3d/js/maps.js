@@ -234,6 +234,384 @@ export const MAPS = {
       W.extras = [["schoolboy", -6, 2, .3], ["schoolboy", 8, -2, -2], ["schoolboy", 3, 4, 2.6]];
     },
   },
+
+
+  // ======================================================== 倫敦・泰晤士河畔酒行（第四章）
+  warehouse: {
+    sound: "town",
+    build(W) {
+      setSeed(51);
+      W.bounds = { x0: -30, z0: -24, x1: 30, z1: 20 };
+      ground(W, 160, 60, "cobble", 0, -10);
+      K.water(W, 300, 120, 0, 76, -.6);
+      W.block(-200, 16.5, 200, 200);
+      // 碼頭邊緣
+      W.add(box(160, .7, .6, mat("stone"), 0, -.2, 16.3));
+      for (let x = -28; x <= 28; x += 4) W.add(cyl(.18, .18, 2, mat("darkwood"), 6, x, -.3, 16.8));
+      // 酒行倉庫：破舊、昏暗
+      house(W, { x: 0, z: -4, w: 22, d: 12, h: 4.2, wallTex: "brick", inTex: "wood", floorTex: "floor", roofTex: "roof", roofH: 2.6, doors: [{ side: "s", at: .3 }, { side: "s", at: .75 }], windows: { s: 3, n: 3, e: 1, w: 1 }, lit: false, lightI: 2.5 });
+      K.sign(W, 0, 2.3, 0, "謨士東與葛林比酒行", 5);
+      // 洗瓶間
+      for (let i = 0; i < 3; i++) { const tub = cyl(.7, .6, .8, mat("wood"), 14, -7 + i * 2.2, .4, -1.2); W.add(tub); W.blockMesh(tub); const wtr = cyl(.62, .62, .02, new THREE.MeshStandardMaterial({ color: 0x5a6a60, roughness: .1 }), 14, -7 + i * 2.2, .75, -1.2); W.add(wtr); }
+      K.bottleRack(W, -7, -9.4, 0); K.bottleRack(W, -4.6, -9.4, 0); K.bottleRack(W, -2.2, -9.4, 0);
+      for (let i = 0; i < 9; i++) K.barrel(W, 3 + (i % 3) * .9, -8.6 + Math.floor(i / 3) * .9, .9);
+      for (let i = 0; i < 6; i++) K.crate(W, 7.5 + (i % 2) * .9, -9 + Math.floor(i / 2) * .9, .8);
+      K.table(W, -3, -4.5, 0, 2.6, 1); for (let i = 0; i < 12; i++) W.add(cyl(.04, .04, .28, mat("paint", { color: 0x234a2a }), 6, -4 + i * .18, .92, -4.5));
+      K.desk(W, 8.5, -3, -Math.PI / 2); K.candle(W, 8.5, -3, .82);
+      K.lamp(W, -4.5, -1.2, 2.2, 0xffb060, 2.5, 8); K.lamp(W, 4, -6, 2.2, 0xffb060, 2.5, 8);
+      // 老鼠（小黑點）
+      for (let i = 0; i < 4; i++) { const r = box(.18, .08, .08, mat("paint", { color: 0x2a2420 }), -9 + rnd() * 18, .05, -9.5 + rnd() * 1.5, false); W.add(r); const ph = rnd() * 6; W.updaters.push((t) => { r.position.x += Math.sin(t * 2 + ph) * .01; }); }
+      K.memento(W, "wh_label", -3, -4.5, 1.3, "酒瓶標籤", "十歲的大衛每天從早到晚洗瓶子、貼標籤、塞軟木塞。他把心事藏起來，從不讓同事知道他是「小紳士」。");
+      K.memento(W, "wh_window", 9.3, -9.5, 1.3, "腐爛的地板", "倉庫的地板和樓梯都爛了，老鼠在地窖裡吱吱叫，河水的味道從牆縫滲進來。大衛說，這段日子是他一生中最秘密的痛苦。");
+      // 河邊
+      K.boat(W, -14, 22, .3, 1.2, false); K.boat(W, 12, 24, -.4, 1.4, false);
+      for (const [x, z] of [[-14, 10], [-13, 11], [14, 9], [15, 10.5], [16, 9]]) K.barrel(W, x, z, .9);
+      K.cart(W, 20, 6, .2); K.horse(W, 20, 3.3, Math.PI + .2, 0x3a2a1a);
+      // 起重架
+      W.add(box(.3, 6, .3, mat("darkwood"), -20, 3, 14)); const arm = box(4, .25, .25, mat("darkwood"), -18.2, 5.8, 14); W.add(arm); W.add(box(.02, 3, .02, mat("iron"), -16.4, 4.3, 14, false)); W.block(-20.3, 13.7, -19.7, 14.3);
+      townRow(W, -22, -30, 30, 7, ["brick", "stone"], 9);
+      W.spot("spawn", -6, 10, Math.PI);
+      W.spots.bottling = { x: -4.5, z: -2.6, ry: 0, r: .8 };
+      W.spot("wharf", 4, 13.5, Math.PI);
+      W.extras = [["villager", -10, 8, 1], ["villager", 6, 4, -2], ["boy", -1, -6.5, 0]];
+    },
+  },
+
+  // ======================================================== 倫敦街頭（第四、五、七、八、十、十一、十二章）
+  londonst: {
+    sound: "town",
+    build(W) {
+      setSeed(61);
+      W.bounds = { x0: -54, z0: -16, x1: 54, z1: 26 };
+      ground(W, 200, 80, "cobble", 0, 0);
+      ground(W, 110, 3, "stone", 0, -5.5, .01); ground(W, 110, 3, "stone", 0, 5.5, .01);
+      // 北側一排
+      const N = (x, w, o = {}) => house(W, { x, z: -11, w, d: 8, h: 3.4, floors: o.fl || 2, wallTex: o.t || "brick", inTex: o.in || "wallpaper", roofTex: "roof", roofH: 2.4, doors: [{ side: "s", at: o.at || .5 }], windows: { s: Math.floor(w / 2.6), n: 0, e: 0, w: 0 }, lit: true, light: !!o.light, lightI: 3 });
+      const S = (x, w, o = {}) => house(W, { x, z: 11, w, d: 8, h: 3.4, floors: o.fl || 2, wallTex: o.t || "brick", inTex: o.in || "wallpaper", roofTex: "roof", roofH: 2.4, doors: [{ side: "n", at: o.at || .5 }], windows: { n: Math.floor(w / 2.6), s: 0, e: 0, w: 0 }, lit: true, light: !!o.light, lightI: 3 });
+      N(-44, 8, { t: "stone" }); N(-35.5, 8); N(-27, 8, { t: "plaster" });
+      // 米考伯家（溫莎台）
+      N(-18, 9, { t: "brick", in: "greenpaper", light: true });
+      K.table(W, -18, -12, 0, 1.8, 1, 0xe8dcc8); K.chair(W, -19, -12, Math.PI / 2); K.chair(W, -17, -12, -Math.PI / 2); K.fireplace(W, -22.1, -11, Math.PI / 2, true); K.armchair(W, -15, -13.5, -Math.PI * .8, 0x6a4a3a); K.shelf(W, -18, -14.7, 0, 1.6, 1.8);
+      K.memento(W, "ld_ledger", -18, -12, 1.0, "米考伯的帳本", "「年收入二十鎊，支出十九鎊十九先令六便士，結果是幸福。年收入二十鎊，支出二十鎊零六便士，結果是悲慘。」米考伯先生說完這句話，自己卻總是做不到。");
+      K.sign(W, -18, -6.7, 0, "溫莎台", 2);
+      N(-8.5, 8, { t: "plaster" });
+      // 金十字旅館
+      N(2, 12, { t: "stone", in: "wood", light: true, fl: 2 });
+      K.sign(W, 2, -6.7, 0, "金十字旅館", 3);
+      K.table(W, -1, -11, 0, 1.4, .9); K.table(W, 4.5, -11, 0, 1.4, .9); for (const x of [-1.7, -.3, 3.8, 5.2]) K.chair(W, x, -10.2, Math.PI);
+      const bar = box(5, 1.1, .6, mat("darkwood"), 2, .55, -13.8); W.add(bar); W.blockMesh(bar); for (let i = 0; i < 7; i++) K.barrel(W, -1.4 + i * .9, -14.6, .8);
+      K.candle(W, -1, -11, .8); K.candle(W, 4.5, -11, .8);
+      N(13.5, 8); N(22, 8, { t: "plaster" }); N(30.5, 8, { t: "stone" }); N(39, 8);
+      // 南側一排
+      S(-44, 8); S(-35.5, 8, { t: "plaster" });
+      // 驛站
+      S(-26, 9, { t: "stone", fl: 1 }); K.sign(W, -26, 6.7, Math.PI, "驛站", 2); K.cart(W, -30, 3.2, Math.PI / 2, true); K.horse(W, -33.2, 3.2, -Math.PI / 2, 0x4a3020); K.horse(W, -33.2, 2, -Math.PI / 2, 0x2a1a12);
+      S(-17, 8); S(-8.5, 8, { t: "plaster" });
+      // 暗巷入口（x=0 附近）
+      W.add(box(3, .01, 14, mat("dirt"), 0, .01, 14, false));
+      S(8, 13, { t: "brick" }); S(19, 8, { t: "stone" });
+      // 大衛的住處（白金漢街）
+      S(28, 9, { t: "plaster", in: "wallpaper", light: true });
+      K.bed(W, 31, 13, -Math.PI / 2); K.desk(W, 25, 13.5, Math.PI / 2); K.candle(W, 25, 13.5, .82); K.armchair(W, 28, 13.6, Math.PI, 0x5a4a3a);
+      for (let i = 0; i < 3; i++) K.crate(W, 26 + i * .8, 9, .6);
+      K.memento(W, "ld_luggage", 26.8, 9, .9, "姨婆的行李", "大衛回家時，竟看到姨婆坐在他的行李堆上，身邊是兩隻鳥籠和一隻貓。她平靜地說：「特洛，我破產了。」");
+      S(38, 8, { t: "brick" });
+      // 暗巷：兩側高牆、霧、盡頭是河邊的破屋
+      wall(W, { x0: -1.6, z0: 15, x1: -1.6, z1: 24, h: 6, m: mat("brick") }); wall(W, { x0: 1.6, z0: 15, x1: 1.6, z1: 24, h: 6, m: mat("brick") });
+      wall(W, { x0: -1.6, z0: 24, x1: 1.6, z1: 24, h: 6, m: mat("brick"), doors: [{ at: 1.6, w: 1.1 }] });
+      K.lamp(W, 0, 23.5, 2.3, 0xff9a50, 1.5, 6); K.barrel(W, -.9, 18); K.crate(W, .9, 20, .6);
+      // 監獄（街道東端）
+      wall(W, { x0: 48, z0: -10, x1: 48, z1: 10, h: 7, m: mat("stone"), doors: [{ at: 10, w: 2.4 }] });
+      W.add(box(2.6, 1.4, .8, mat("stone"), 48, 7.6, 0)); K.sign(W, 47.5, 0, -Math.PI / 2, "監獄", 2.4); W.add(box(.4, .1, .4, mat("iron"), 48, 2.6, 0));
+      for (let i = 0; i < 5; i++) W.add(cyl(.03, .03, 2.4, mat("iron"), 5, 48, 1.2, -1 + i * .5));
+      // 街景：路燈、攤位、馬車
+      for (let x = -46; x <= 46; x += 11) { K.lampPost(W, x, -6.6); K.lampPost(W, x + 5.5, 6.6); }
+      for (const [x, c] of [[-12, 0xa03030], [16, 0x30608a], [34, 0x6a8a30]]) { const st = new THREE.Group(); st.add(box(2.4, .9, 1, mat("wood"), 0, .45, 0)); st.add(box(2.6, .05, 1.4, mat("cloth", { color: c }), 0, 2, .1)); for (const sx of [-1.2, 1.2]) st.add(box(.06, 2, .06, mat("darkwood"), sx, 1, -.4)); for (let i = 0; i < 8; i++) st.add(new THREE.Mesh(new THREE.SphereGeometry(.09, 6, 5), mat("paint", { color: [0xc83a2a, 0xe8a030, 0x8ab040][i % 3] }))).position.set(-1 + i * .28, .98, 0); st.position.set(x, 0, -4.2); W.add(st); W.blockMesh(st); }
+      K.cart(W, 12, 1.5, Math.PI / 2); K.horse(W, 9, 1.5, -Math.PI / 2, 0x5a4030);
+      W.spot("spawn", -40, 0, -Math.PI / 2);
+      W.spots.micawber = { x: -18, z: -10.6, ry: Math.PI, r: .8 };
+      W.spot("coach", -26, 4.2, 0);
+      W.spots.inn = { x: 2, z: -10, ry: Math.PI, r: .9 };
+      W.spots.rooms = { x: 28, z: 12, ry: 0, r: .8 };
+      W.spot("alley", 0, 20, Math.PI);
+      W.spot("prison", 44, 0, -Math.PI / 2);
+      W.extras = [["villager", -30, -3, 1.6], ["villager_f", -5, 4, -1.2], ["villager", 20, -3, 2], ["villager_f", 36, 3.5, -2.5], ["boy", -12, -2.6, 0]];
+    },
+  },
+
+  // ======================================================== 通往多佛的大路（第五章）
+  road: {
+    sound: "wind",
+    build(W) {
+      setSeed(71);
+      W.bounds = { x0: -24, z0: -78, x1: 24, z1: 30 };
+      ground(W, 300, 300, "grass", 0, 0);
+      path(W, [[0, 30], [-3, 10], [4, -14], [-2, -40], [3, -66], [0, -80]], 4, "dirt");
+      // 起伏的丘陵
+      for (let i = 0; i < 26; i++) { const sx = 8 + rnd() * 14, x = (rnd() > .5 ? 1 : -1) * (26 + rnd() * 40), z = 30 - rnd() * 120; const m = new THREE.Mesh(new THREE.SphereGeometry(1, 20, 10, 0, Math.PI * 2, 0, Math.PI / 2), mat("grass")); m.scale.set(sx, 3 + rnd() * 5, sx * (.6 + rnd() * .6)); m.position.set(x, -.5, z); m.receiveShadow = true; W.add(m); }
+      // 樹籬
+      for (let z = 26; z > -76; z -= 2.2) { const off = Math.sin(z * .07) * 3; K.bush(W, -9 + off + rnd(), z, .9); K.bush(W, 10 + off + rnd(), z, .9, rnd() > .8 ? 0xf0f0f0 : null); }
+      W.block(-12, -80, -9, 32); W.block(10.5, -80, 14, 32);
+      // 乾草堆（大衛在這裡睡過一晚）
+      for (const [x, z] of [[-6, -6], [6.5, -22]]) { const h = new THREE.Mesh(new THREE.SphereGeometry(1.6, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2), mat("thatch")); h.scale.y = 1.3; h.position.set(x, 0, z); h.castShadow = true; W.add(h); W.block(x - 1.3, z - 1.3, x + 1.3, z + 1.3); }
+      K.memento(W, "rd_hay", -6, -4.2, .5, "乾草堆", "大衛在乾草堆旁睡了一夜。醒來時，他想起在學校時，自己總在夜裡為同學講故事。那時有人陪，現在只有星星。");
+      // 里程碑
+      const mile = (z, n) => { W.add(box(.5, .9, .25, mat("stone"), 6, .45, z)); K.sign(W, 6, z, 0, `多佛 ${n} 哩`, 1.4).position.y = 1.2; };
+      mile(14, 70); mile(-18, 50); mile(-48, 20); mile(-72, 6);
+      // 二手衣店（大衛賣掉外套的地方）
+      house(W, { x: -16, z: -32, w: 6, d: 5, h: 3, wallTex: "plaster", inTex: "plaster", roofTex: "thatch", roofH: 2, doors: [{ side: "e", at: .5 }], lit: true });
+      K.sign(W, -12.8, -32, Math.PI / 2, "收購舊衣", 2);
+      K.memento(W, "rd_jacket", -10.6, -32, 1.1, "賣掉的外套", "大衛把背心和外套都賣了，換來幾個便士。那個老店主一直喊著「喔，我的肺！我的肝！」，就是不肯痛快地付錢。");
+      W.block(-19.5, -35, -12.5, -29); // 店在樹籬外，不讓走進去
+      // 遠處的教堂尖塔（坎特伯雷）
+      const sp = new THREE.Mesh(new THREE.ConeGeometry(2, 14, 6), mat("stone")); sp.position.set(30, 7, -90); W.add(sp); W.add(box(6, 16, 6, mat("stone"), 30, 8, -90));
+      for (let i = 0; i < 30; i++) K.tree(W, (rnd() > .5 ? 1 : -1) * (16 + rnd() * 30), 30 - rnd() * 110, .9 + rnd() * .7, rnd() > .7 ? "pine" : "oak");
+      W.spot("spawn", 0, 26, Math.PI);
+      W.spot("end", 1, -70, Math.PI);
+      W.extras = [["villager", 3, -36, 0], ["villager_f", -3, 4, 2]];
+    },
+  },
+
+  // ======================================================== 多佛・貝西姨婆家（第五、十二章）
+  dover: {
+    sound: "wind",
+    build(W) {
+      setSeed(81);
+      W.bounds = { x0: -26, z0: -26, x1: 26, z1: 18 };
+      ground(W, 200, 120, "grass", 0, -40);
+      // 白色懸崖與海
+      const cliff = box(200, 30, 4, mat("paint", { color: 0xe8e6dc }), 0, -14.9, 21, false); W.add(cliff);
+      K.water(W, 400, 200, 0, 120, -30);
+      W.block(-200, 19, 200, 40); K.fence(W, -26, 18.6, 26, 18.6, 0xe8e2d0, .9);
+      // 姨婆的小屋：整潔、門前一片草坪（驢子禁止進入！）
+      house(W, { x: 0, z: -12, w: 12, d: 8, h: 3.2, floors: 2, wallTex: "plaster", inTex: "wallpaper", roofTex: "roof", roofH: 2.4, doors: [{ side: "s", at: .5 }], windows: { s: 4, n: 2, e: 2, w: 2 }, lit: true, lightI: 3.5 });
+      // 客廳
+      const bow = box(3, .5, .8, mat("cloth", { color: 0x6a7a5a }), -3.5, .25, -8.7); W.add(bow); W.blockMesh(bow);
+      K.armchair(W, -3.8, -10.5, Math.PI, 0x4b5d3a); K.armchair(W, -1.5, -11.5, Math.PI * .8, 0x7a6a4a);
+      K.table(W, 2, -12, 0, 1.4, 1, 0xf2ece0); K.chair(W, 1.2, -12, Math.PI / 2); K.chair(W, 2.8, -12, -Math.PI / 2);
+      K.fireplace(W, -5.6, -13, Math.PI / 2, true); K.shelf(W, 3.5, -15.6, 0, 2, 2); K.rug(W, -2.5, -11.5, 3, 2.2);
+      K.lamp(W, 2, -12, .8);
+      // 迪克先生的風箏
+      const kite = new THREE.Mesh(new THREE.PlaneGeometry(1.2, 1.6), new THREE.MeshStandardMaterial({ map: K.tex("paper"), side: THREE.DoubleSide })); kite.position.set(4.5, 1.8, -15.8); kite.rotation.z = .5; W.add(kite);
+      K.memento(W, "dv_kite", 4.5, -15.2, 1.3, "迪克先生的風箏", "風箏上貼滿了迪克先生寫的「陳情書」——他每次寫，都會不知不覺寫到查理一世被砍頭的事。他說，把這些煩惱放上天，就輕鬆了。");
+      // 草坪與驢子
+      ground(W, 14, 10, "grass", 0, 2, .02);
+      K.fence(W, -7, -3, -7, 8, 0xf0ece0, .8); K.fence(W, 7, -3, 7, 8, 0xf0ece0, .8); K.fence(W, -7, 8, -1.4, 8, 0xf0ece0, .8); K.fence(W, 1.4, 8, 7, 8, 0xf0ece0, .8);
+      K.flowerBed(W, -4.5, -3.5, 4, .9); K.flowerBed(W, 4.5, -3.5, 4, .9, [0xf0f0ff, 0xe86a8a]);
+      const donkey = (x, z, ry) => { const g = K.horse(W, x, z, ry, 0x8a8478); g.scale.set(.75, .7, .75); return g; };
+      const d1 = donkey(-14, 6, .5), d2 = donkey(-17, 9, 1.8);
+      W.updaters.push((t) => { d1.position.x = -14 + Math.sin(t * .3) * 2; d1.rotation.y = .5 + Math.cos(t * .3) * .6; });
+      K.memento(W, "dv_donkey", -12, 3, .8, "驢子！", "「珍妮！驢子！」貝西姨婆一看到有人牽驢子踩過她門前的草地，就會衝出去趕人。這是她一輩子都在打的仗。");
+      bench(W, 4, 15, Math.PI); K.tree(W, -20, -8, 1.3); K.tree(W, 18, -6, 1.2); K.tree(W, 20, 10, 1); K.tree(W, -22, 12, 1.1);
+      path(W, [[0, 16], [0, 8], [0, -7.9]], 1.6, "dirt");
+      W.spot("spawn", 10, 14, -Math.PI * .8);
+      W.spot("gate", 0, 10, Math.PI);
+      W.spots.parlour = { x: -2.6, z: -11.2, ry: Math.PI, r: .8 };
+      W.extras = [["villager", -18, 3, 1]];
+    },
+  },
+
+
+  // ======================================================== 坎特伯雷（第六、七、九、十、十二章）
+  canterbury: {
+    sound: "town",
+    build(W) {
+      setSeed(91);
+      W.bounds = { x0: -40, z0: -30, x1: 40, z1: 26 };
+      ground(W, 200, 200, "grass", 0, 0);
+      ground(W, 90, 9, "cobble", 0, 0, .01);
+      path(W, [[18, 4], [20, 14], [24, 20]], 2.6, "cobble");
+      // 木骨架老房子：白牆＋深色木條
+      const beams = (H, w, d, fl) => { const g = H.g; for (let f = 0; f <= fl; f++) g.add(box(w + .05, .14, d + .05, mat("darkwood"), 0, f * 3.2 + .05, 0, false)); for (let i = 0; i <= Math.floor(w / 1.6); i++) for (const sz of [-1, 1]) g.add(box(.12, 3.2 * fl, .06, mat("darkwood"), -w / 2 + i * w / Math.floor(w / 1.6), 1.6 * fl, sz * (d / 2 + .02), false)); };
+      const T = (x, z, w, d, side, o = {}) => { const H = house(W, { x, z, w, d, h: 3.2, floors: o.fl || 2, wallTex: "plaster", inTex: o.in || "wallpaper", roofTex: "roof", roofH: 2.6, doors: [{ side, at: o.at || .5 }], windows: { [side]: Math.floor(w / 2.4) }, lit: true, light: !!o.light, lightI: 3.5 }); beams(H, w, d, o.fl || 2); return H; };
+      T(-34, -10, 8, 7, "s"); T(-25.5, -10, 8, 7, "s");
+      // 威克菲爾家（古老、樓上突出、一塵不染）
+      T(-14, -11, 12, 9, "s", { in: "greenpaper", light: true });
+      K.fireplace(W, -19.6, -11, Math.PI / 2, true); K.armchair(W, -17.4, -9.8, Math.PI * .7, 0x5a3a2a); K.armchair(W, -17.4, -12.6, Math.PI * .3, 0x5a3a2a);
+      K.table(W, -12.5, -12, 0, 2.2, 1.1, 0xf4efe4); for (const x of [-13.4, -11.6]) { K.chair(W, x, -12.9, 0); K.chair(W, x, -11.1, Math.PI); }
+      K.shelf(W, -9, -15.2, 0, 2.4, 2.2); K.rug(W, -15, -11, 3.6, 2.6); K.lamp(W, -12.5, -12, .8);
+      const decanter = cyl(.08, .12, .3, mat("glass"), 10, -11.8, .93, -11.8); W.add(decanter);
+      K.memento(W, "ct_decanter", -11.8, -11.8, 1.3, "威克菲爾先生的酒瓶", "威克菲爾先生每天晚餐後都要喝很多酒。他說，這是為了忘掉妻子去世的痛苦——可是烏利亞就是靠著這個，一步一步抓住了他。");
+      const keys = new THREE.Mesh(new THREE.TorusGeometry(.08, .015, 6, 12), mat("brass")); keys.position.set(-10, .82, -12.2); keys.rotation.x = Math.PI / 2; W.add(keys);
+      K.memento(W, "ct_keys", -10, -12.4, 1.05, "艾妮絲的小鑰匙籃", "艾妮絲年紀還小，就已經提著一籃家裡的鑰匙，替父親管家。大衛覺得她就像教堂彩繪玻璃窗裡的天使。");
+      // 事務所：烏利亞的圓形小辦公室
+      T(-2, -10, 7, 7, "s", { in: "plaster", fl: 1, light: true });
+      K.desk(W, -2, -11.5, 0); K.candle(W, -2.3, -11.5, .82); K.shelf(W, 0.6, -13.2, 0, 1.6, 2);
+      const book = box(.35, .07, .25, mat("paint", { color: 0x5a2a1a }), -1.7, .83, -11.5); W.add(book);
+      K.memento(W, "ct_tidd", -1.7, -11.5, 1.1, "烏利亞的法律書", "烏利亞在燭光下讀一本厚厚的法律書，瘦長的手指在書頁上留下一道道黏糊糊的痕跡。他總說：「我是個很卑微的人。」");
+      K.sign(W, -2, -6.3, 0, "威克菲爾與希普", 3);
+      T(7, -10, 8, 7, "s"); T(15.5, -10, 8, 7, "s");
+      // 南側：烏利亞家（簡陋）
+      house(W, { x: -20, z: 11, w: 7, d: 6, h: 2.8, wallTex: "plaster", inTex: "plaster", roofTex: "thatch", roofH: 2, doors: [{ side: "n", at: .5 }], lit: true, lightI: 2.5 });
+      K.table(W, -20, 12, 0, 1.2, .8, 0xd8d0c0); K.chair(W, -21, 12, Math.PI / 2); K.chair(W, -19, 12, -Math.PI / 2); K.candle(W, -20, 12, .8);
+      for (let i = 0; i < 3; i++) W.add(cyl(.05, .04, .06, mat("paint", { color: 0xe8e0d0 }), 8, -20.3 + i * .3, .83, 12.2));
+      T(-30, 11, 8, 6, "n", { fl: 1 }); T(-10, 11, 8, 6, "n");
+      // 斯特朗博士的學校
+      house(W, { x: 4, z: 14, w: 14, d: 8, h: 3.6, floors: 2, wallTex: "stone", inTex: "plaster", roofTex: "roof", roofH: 2.8, doors: [{ side: "n", at: .5 }], lit: true, lightI: 3 });
+      for (let i = 0; i < 4; i++) { const d = box(2.4, .06, .5, mat("darkwood"), -.6 + (i % 2) * 4, .78, 15 + Math.floor(i / 2) * 1.4); W.add(d); W.blockMesh(d); }
+      K.desk(W, 4, 17, Math.PI); K.shelf(W, 9, 17.6, Math.PI, 2, 2);
+      K.memento(W, "ct_dict", 4, 17, 1.05, "斯特朗博士的字典", "博士花了好多年編一本希臘字根字典。照他的速度，學生們估計還要一千六百四十九年才編得完。");
+      K.flowerBed(W, -4, 6.5, 3, .8); K.flowerBed(W, 12, 6.5, 3, .8); bench(W, 4, 7, 0);
+      // 大教堂（遠景）
+      const cx = 22, cz = -24;
+      W.add(box(26, 14, 10, mat("stone"), cx, 7, cz)); W.add(box(7, 30, 7, mat("stone"), cx - 4, 15, cz + 2));
+      for (const dx of [-6.5, -1.5]) { const sp = new THREE.Mesh(new THREE.ConeGeometry(.6, 3, 4), mat("stone")); sp.position.set(cx + dx, 31.5, cz + 5); W.add(sp); }
+      for (let i = 0; i < 5; i++) W.add(box(1.4, 5, .1, mat("window", { on: true, color: 0xffb060 }), cx - 10 + i * 4.6, 7, cz + 5.05, false));
+      W.block(cx - 13, cz - 5, cx + 13, cz + 5);
+      for (let x = -38; x <= 38; x += 9.5) K.lampPost(W, x, (x / 9.5) % 2 ? -4.8 : 4.8);
+      K.tree(W, -38, 18, 1.2); K.tree(W, 30, 12, 1.3); K.tree(W, 34, 2, 1.1); K.tree(W, -36, -22, 1.2);
+      W.spot("spawn", -38, 0, -Math.PI / 2);
+      W.spot("street", -32, 0, -Math.PI / 2);
+      W.spots.wickfield = { x: -14, z: -10.2, ry: Math.PI, r: .8 };
+      W.spots.office = { x: -2, z: -10.4, ry: Math.PI, r: .75 };
+      W.spots.heep = { x: -20, z: 10.6, ry: 0, r: .75 };
+      W.spots.school = { x: 4, z: 13, ry: 0, r: .9 };
+      W.extras = [["villager", -6, 2, 1.2], ["villager_f", 12, -2.8, -1.2], ["villager", 26, 1, -2]];
+    },
+  },
+
+  // ======================================================== 海格特・斯提福茲家（第七、八、十一章）
+  highgate: {
+    sound: "wind",
+    build(W) {
+      setSeed(101);
+      W.bounds = { x0: -26, z0: -24, x1: 26, z1: 22 };
+      ground(W, 200, 200, "grass", 0, 0);
+      path(W, [[0, 22], [0, 6], [0, -3]], 3, "dirt");
+      house(W, { x: 0, z: -10, w: 16, d: 11, h: 3.6, floors: 2, wallTex: "brick", inTex: "greenpaper", roofTex: "roof", roofH: 3, doors: [{ side: "s", at: .5 }], windows: { s: 5, n: 3, e: 3, w: 3 }, lit: true, lightI: 3.5 });
+      for (const sx of [-1.3, 1.3]) W.add(cyl(.18, .2, 3.4, mat("paint", { color: 0xeeeae0 }), 12, sx, 1.7, -4.2));
+      W.add(box(3.4, .2, 1.4, mat("paint", { color: 0xeeeae0 }), 0, 3.5, -4.2));
+      K.fireplace(W, -7.6, -10, Math.PI / 2, true); K.armchair(W, -5.4, -8.6, Math.PI * .7, 0x5a2a3a); K.armchair(W, -5.4, -11.6, Math.PI * .3, 0x5a2a3a);
+      K.rug(W, -3, -10, 4, 3); K.table(W, 3, -11, 0, 2.4, 1.2, 0xf4efe4); K.shelf(W, 5.5, -15.2, 0, 2.6, 2.4); K.lamp(W, 3, -11, .8);
+      // 牆上的肖像
+      for (const [x, c] of [[-2, 0x4a3a2a], [1.5, 0x3a2a3a]]) { W.add(box(1, 1.3, .06, mat("brass"), x, 2.2, -15.35, false)); W.add(box(.85, 1.15, .07, mat("paint", { color: c }), x, 2.2, -15.33, false)); }
+      // 豎琴
+      const harp = new THREE.Group(); harp.add(box(.08, 1.6, .08, mat("brass"), 0, .8, 0)); harp.add(box(.7, .08, .08, mat("brass"), .35, 1.6, 0)); const arc = new THREE.Mesh(new THREE.TorusGeometry(.6, .04, 6, 14, Math.PI / 2), mat("brass")); arc.position.set(0, .9, 0); harp.add(arc); harp.position.set(6, 0, -7); W.add(harp); W.block(5.7, -7.3, 6.7, -6.7);
+      K.memento(W, "hg_harp", 6, -7, 1.3, "蘿莎的豎琴", "蘿莎・達特爾唇邊有一道疤——那是斯提福茲小時候發脾氣，拿錘子丟她留下的。她彈豎琴時的歌聲，讓大衛覺得既美又可怕。");
+      K.memento(W, "hg_portrait", 1.5, -14.8, 1.6, "斯提福茲的畫像", "斯提福茲太太說：「詹姆斯是我的驕傲。」她把兒子小時候的畫像掛在最顯眼的地方，從來不讓人說他一句不好。");
+      // 花園
+      for (const [x, z] of [[-8, 4], [8, 4], [-8, 10], [8, 10]]) K.flowerBed(W, x, z, 4, 1.4, [0xd04a6a, 0xf0f0f0, 0x9a5ad0]);
+      K.tree(W, -16, -2, 1.5); K.tree(W, 16, -4, 1.6); K.tree(W, -18, 14, 1.3); K.tree(W, 18, 14, 1.2); bench(W, 12, 8, -Math.PI / 2);
+      wall(W, { x0: -22, z0: 18, x1: -2, z1: 18, h: 1.6, m: mat("brick") }); wall(W, { x0: 2, z0: 18, x1: 22, z1: 18, h: 1.6, m: mat("brick") });
+      W.spot("spawn", 0, 21, Math.PI);
+      W.spots.parlour = { x: -3, z: -9.4, ry: Math.PI, r: 1 };
+      W.extras = [];
+    },
+  },
+
+  // ======================================================== 諾伍德・斯本洛家花園（第七、八章）
+  spenlow: {
+    sound: "wind",
+    build(W) {
+      setSeed(111);
+      W.bounds = { x0: -24, z0: -22, x1: 24, z1: 22 };
+      ground(W, 200, 200, "grass", 0, 0);
+      house(W, { x: 0, z: -14, w: 18, d: 8, h: 3.6, floors: 2, wallTex: "plaster", inTex: "wallpaper", roofTex: "roof", roofH: 3, doors: [{ side: "s", at: .5 }], windows: { s: 6 }, lit: true });
+      path(W, [[0, 20], [0, 0], [0, -9.9]], 2.2, "dirt"); path(W, [[-14, 4], [14, 4]], 1.6, "dirt");
+      // 花海
+      setSeed(5);
+      for (let i = 0; i < 12; i++) K.flowerBed(W, (i % 2 ? 1 : -1) * (4 + Math.floor(i / 2) % 3 * 4.5), -4 + Math.floor(i / 6) * 13 + (i % 3), 3.4, 1.4, [[0xf08aa0, 0xffffff], [0xe86a8a, 0xf0d050], [0xc09ae0, 0xffffff]][i % 3]);
+      for (let i = 0; i < 14; i++) K.bush(W, -20 + rnd() * 40, -8 + rnd() * 26, 1, [0xf0a0b0, 0xffffff, 0xe8d050][i % 3]);
+      // 涼亭
+      const gz = new THREE.Group(); for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2; gz.add(cyl(.08, .08, 2.6, mat("paint", { color: 0xf4f0e6 }), 8, Math.cos(a) * 2, 1.3, Math.sin(a) * 2)); }
+      const rf = new THREE.Mesh(new THREE.ConeGeometry(2.6, 1.4, 6), mat("paint", { color: 0xe8e0d0 })); rf.position.y = 3.3; gz.add(rf); gz.add(cyl(2.1, 2.1, .15, mat("wood"), 6, 0, .08, 0));
+      gz.position.set(12, 0, 12); W.add(gz); bench(W, 12, 12.9, Math.PI);
+      for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2; W.block(12 + Math.cos(a) * 2 - .1, 12 + Math.sin(a) * 2 - .1, 12 + Math.cos(a) * 2 + .1, 12 + Math.sin(a) * 2 + .1); }
+      // 溫室
+      const gh = box(6, 2.6, 4, mat("glass"), -13, 1.3, 12); W.add(gh); W.blockMesh(gh); for (let i = 0; i < 6; i++) W.add(box(.06, 2.6, 4.02, mat("paint", { color: 0xf0f0f0 }), -16 + i * 1.2, 1.3, 12, false));
+      // 吉普（朵拉的小狗）
+      const jip = new THREE.Group(); jip.add(box(.45, .22, .2, mat("paint", { color: 0x1a1410 }), 0, .25, 0)); jip.add(box(.18, .18, .18, mat("paint", { color: 0x1a1410 }), .28, .38, 0)); for (const sx of [-.15, .15]) for (const sz of [-.07, .07]) jip.add(box(.05, .16, .05, mat("paint", { color: 0x1a1410 }), sx, .08, sz)); jip.position.set(10, 0, 10); W.add(jip);
+      W.updaters.push((t) => { jip.position.x = 10 + Math.sin(t * .7) * 3; jip.position.z = 9 + Math.cos(t * .5) * 2; jip.rotation.y = -Math.cos(t * .7) * 1.2; jip.position.y = Math.abs(Math.sin(t * 8)) * .05; });
+      K.memento(W, "sp_jip", 6, 9, .5, "吉普的叫聲", "朵拉的小狗吉普一看到大衛就汪汪叫，怎麼哄都不理。可是朵拉一抱起牠，牠就乖得像一團黑色的絨毛球。");
+      K.memento(W, "sp_flower", -4, -4, .6, "朵拉的花", "大衛第一次見到朵拉，就在這片花園裡。他後來說，他愛得完全昏了頭，連天竺葵的味道都能讓他心跳加速。");
+      W.spot("spawn", 0, 20, Math.PI);
+      W.spots.garden = { x: 2, z: 3, ry: Math.PI / 2, r: 1 };
+      W.spot("gazebo", 12, 10.8, Math.PI);
+      W.extras = [];
+    },
+  },
+
+  // ======================================================== 大衛的家（第九、十一、十二章）
+  davidhome: {
+    sound: "room",
+    build(W) {
+      setSeed(121);
+      W.bounds = { x0: -22, z0: -20, x1: 22, z1: 22 };
+      ground(W, 200, 200, "grass", 0, 0);
+      path(W, [[0, 22], [0, 8], [0, -1]], 1.8, "dirt");
+      house(W, { x: 0, z: -7, w: 16, d: 11, h: 3.3, wallTex: "plaster", inTex: "wallpaper", roofTex: "roof", roofH: 2.6, doors: [{ side: "s", at: .5 }], windows: { s: 4, n: 3, e: 2, w: 2 }, lit: true, lightI: 3.5 });
+      partition(W, 2.5, -1.6, 2.5, -12.4, [5.2], 3.3, "greenpaper");
+      // 客廳兼飯廳（朵拉管家：一團亂）
+      K.table(W, -2.5, -8, 0, 2.2, 1.1, 0xf4efe4); for (const x of [-3.3, -1.7]) { K.chair(W, x, -8.9, 0); K.chair(W, x, -7.1, Math.PI); }
+      K.fireplace(W, -7.6, -6.5, Math.PI / 2, true); K.armchair(W, -5.6, -4, Math.PI * .75, 0xd88a9a); K.rug(W, -4.5, -5, 3, 2.2); K.lamp(W, -2.5, -8, .8);
+      const lob = new THREE.Mesh(new THREE.SphereGeometry(.18, 8, 6), mat("paint", { color: 0xc83a2a })); lob.scale.set(1.6, .6, 1); lob.position.set(-2, .85, -8.2); W.add(lob);
+      K.memento(W, "dh_lobster", -2, -8.2, 1.15, "沒煮熟的龍蝦", "朵拉第一次請客，端上桌的龍蝦還是生的，羊肉半紅半白。大衛不忍心怪她，朵拉卻說：「你就叫我孩子妻吧。」");
+      const pag = new THREE.Group(); pag.add(box(.7, .5, .6, mat("paint", { color: 0xb03a2a }), 0, .25, 0)); const pr = new THREE.Mesh(new THREE.ConeGeometry(.6, .5, 4), mat("paint", { color: 0xd8b040 })); pr.position.y = .75; pr.rotation.y = Math.PI / 4; pag.add(pr); pag.position.set(-6.5, 0, -11); W.add(pag); W.blockMesh(pag);
+      K.memento(W, "dh_jip", -6.5, -10.2, .8, "吉普的寶塔狗屋", "吉普住在一座中國寶塔形狀的小狗屋裡。牠年紀大了，耳朵也聾了，還是每天守在朵拉身邊。");
+      // 書房
+      K.desk(W, 5.5, -11, 0); K.candle(W, 5.9, -11, .82); K.chair(W, 5.5, -10.2, Math.PI); K.shelf(W, 7.5, -8, -Math.PI / 2, 2.4, 2.2); K.shelf(W, 4, -12.2, 0, 2, 2.2);
+      for (let i = 0; i < 8; i++) W.add(box(.3, .01, .22, mat("paper"), 4.3 + (i % 4) * .2, .81 + Math.floor(i / 4) * .015, -11 + (i % 2) * .05, false));
+      K.memento(W, "dh_manuscript", 5.2, -11, 1.05, "大衛的手稿", "從國會速記員到小說家，大衛每天天沒亮就起來寫作。朵拉說她想替他拿筆，於是就坐在旁邊，一枝一枝地幫他遞筆。");
+      // 花園
+      K.flowerBed(W, -6, 3, 3, 1.2); K.flowerBed(W, 6, 3, 3, 1.2, [0xe8e8ff, 0xe86a8a]); K.tree(W, -12, 8, 1.3); K.tree(W, 12, 10, 1.2); bench(W, 8, 9, -Math.PI / 2);
+      K.fence(W, -16, 16, -1.2, 16, 0xf0ece0, .9); K.fence(W, 1.2, 16, 16, 16, 0xf0ece0, .9);
+      W.spot("spawn", 0, 19, Math.PI);
+      W.spots.parlour = { x: -3.6, z: -5, ry: Math.PI / 2, r: .8 };
+      W.spots.study = { x: 5.5, z: -9.2, ry: Math.PI, r: .8 };
+      W.spots.garden = { x: 0, z: 5, ry: 0, r: 1.2 };
+      W.extras = [];
+    },
+  },
+
+  // ======================================================== 格雷夫森德碼頭（第十一章）
+  dock: {
+    sound: "sea",
+    build(W) {
+      setSeed(131);
+      W.bounds = { x0: -30, z0: -16, x1: 30, z1: 10 };
+      ground(W, 200, 60, "cobble", 0, -20);
+      K.water(W, 400, 200, 0, 108, -1);
+      W.add(box(200, 1, .8, mat("stone"), 0, -.45, 9.6)); W.block(-200, 9.4, 200, 200);
+      // 移民船
+      const ship = new THREE.Group(); const hull = box(34, 5, 8, mat("tar", { rx: 6, ry: 1 }), 0, 0, 0); ship.add(hull); ship.add(box(34.4, .3, 8.4, mat("wood"), 0, 2.6, 0));
+      for (const x of [-10, 2, 12]) { ship.add(cyl(.3, .35, 22, mat("darkwood"), 8, x, 13, 0)); for (const y of [8, 14, 19]) { ship.add(box(.25, .25, 9 - (y - 8) * .3, mat("darkwood"), x, y, 0)); const sail = box(.05, 4.2, 8 - (y - 8) * .3, mat("cloth", { color: 0xeee6d2 }), x + .3, y - 2.2, 0); ship.add(sail); } }
+      ship.add(box(6, 3, 7, mat("wood"), 13, 4, 0));
+      ship.position.set(0, -.5, 15); W.add(ship); W.updaters.push((t) => { ship.rotation.z = Math.sin(t * .6) * .012; ship.position.y = -.5 + Math.sin(t * .8) * .08; });
+      const plank = box(1.4, .12, 6, mat("wood"), -6, .9, 10); plank.rotation.x = -.25; W.add(plank);
+      K.sign(W, -6, 9, 0, "開往澳洲", 2.6);
+      // 碼頭上的行李與人群
+      for (let i = 0; i < 14; i++) K.crate(W, -24 + rnd() * 48, -2 + rnd() * 9, .6 + rnd() * .4, rnd()); for (let i = 0; i < 8; i++) K.barrel(W, -24 + rnd() * 48, -4 + rnd() * 10, .9);
+      for (let x = -26; x <= 26; x += 13) K.lampPost(W, x, -8);
+      townRow(W, -14, -30, 30, 7.5, ["brick", "stone", "plaster"], 13);
+      const bag = box(.6, .4, .4, mat("paint", { color: 0x5a3a24 }), -4, .2, 4); W.add(bag);
+      K.memento(W, "dk_bag", -4, 4, .7, "米考伯的行李", "米考伯一家也要移民到澳洲。米考伯先生說：「在那片新的土地上，總會有好事情『出現』的！」——這一次，他真的說對了。");
+      W.spot("spawn", 0, -10, 0);
+      W.spots.ship = { x: -6, z: 4, ry: Math.PI, r: 1.1 };
+      W.extras = [["fisher", 8, 3, -1], ["villager", 14, 0, 2], ["villager_f", -14, 1, 1], ["villager", -18, 5, 2.4], ["villager_f", 18, 5, -2]];
+    },
+  },
+
+  // ======================================================== 瑞士山谷（第十二章）
+  swiss: {
+    sound: "wind",
+    build(W) {
+      setSeed(141);
+      W.bounds = { x0: -26, z0: -30, x1: 26, z1: 24 };
+      ground(W, 300, 300, "snow", 0, 0);
+      path(W, [[0, 24], [-2, 6], [3, -10], [0, -28]], 2.4, "dirt");
+      // 群山
+      for (let i = 0; i < 18; i++) { const a = rnd() * Math.PI * 2, r = 55 + rnd() * 50, h = 25 + rnd() * 35; const m = new THREE.Mesh(new THREE.ConeGeometry(h * .8, h, 7), mat("rock")); m.position.set(Math.cos(a) * r, h / 2 - 2, Math.sin(a) * r); W.add(m); const cap = new THREE.Mesh(new THREE.ConeGeometry(h * .32, h * .4, 7), mat("snow")); cap.position.set(m.position.x, h - 2 - h * .2 + .5, m.position.z); W.add(cap); }
+      for (let i = 0; i < 46; i++) K.tree(W, (rnd() > .5 ? 1 : -1) * (6 + rnd() * 30), 24 - rnd() * 60, .9 + rnd() * .8, "pine");
+      // 小溪
+      const brook = new THREE.Mesh(new THREE.PlaneGeometry(3, 80), new THREE.MeshStandardMaterial({ color: 0x5a8aa0, roughness: .1, metalness: .2 })); brook.rotation.x = -Math.PI / 2; brook.rotation.z = .35; brook.position.set(10, .02, 0); W.add(brook);
+      house(W, { x: -10, z: -12, w: 8, d: 6, h: 3, wallTex: "wood", inTex: "wood", roofTex: "roof", roofH: 2.6, doors: [{ side: "e", at: .5 }], lit: true });
+      K.fireplace(W, -13.6, -12, Math.PI / 2, true); K.bed(W, -8, -13.6, Math.PI / 2); K.desk(W, -10, -9.6, Math.PI);
+      K.memento(W, "sw_letter", -10, -9.6, 1.05, "艾妮絲的信", "大衛在瑞士的山谷裡讀著艾妮絲的信。她說，她相信他能從悲傷中重新站起來。他這才明白，自己一直愛著的人，是誰。");
+      W.spot("spawn", 0, 20, Math.PI);
+      W.spots.valley = { x: 2, z: -6, ry: Math.PI, r: 1 };
+      W.extras = [];
+    },
+  },
 };
 
 // 還沒做好的地圖：先用 2D 背景當布幕的「舞台」，保證整個劇情從頭到尾都能玩
