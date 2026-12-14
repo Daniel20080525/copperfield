@@ -1,0 +1,16 @@
+{
+  "name": "塊肉餘生錄",
+  "short_name": "塊肉餘生錄",
+  "description": "改編自狄更斯《塊肉餘生錄》的互動劇情遊戲",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#120b05",
+  "theme_color": "#120b05",
+  "lang": "zh-Hant",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}
