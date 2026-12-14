@@ -4,6 +4,7 @@ import { World, mat, windowGlow } from "./kit.js";
 import { Person } from "./people.js";
 import { BEATS, heroFor, MAP_NAMES } from "./beats.js";
 import { MAPS } from "./maps.js";
+import { ITEMS } from "./items.js";
 
 const $ = (id) => document.getElementById(id);
 const SAVE = "cf3d_save_v1";
@@ -211,7 +212,7 @@ async function finale() {
 
 // ---------- 輸入
 const keys = {};
-addEventListener("keydown", (e) => { keys[e.code] = true; if (e.code === "KeyE" || e.code === "Enter" || e.code === "Space") interact(); if (e.code === "Escape") toggleMenu(); });
+addEventListener("keydown", (e) => { keys[e.code] = true; if (e.code === "KeyE" || e.code === "Enter" || e.code === "Space") interact(); if (e.code === "Escape") { if (itemOpen) closeItem(); else if ($("album").style.display === "flex") $("aClose").onclick(); else toggleMenu(); } });
 addEventListener("keyup", (e) => { keys[e.code] = false; });
 let drag = null;
 const view = $("view");
@@ -239,16 +240,22 @@ view.addEventListener("touchmove", (e) => {
 }, { passive: false });
 const endTouch = (e) => { for (const t of e.changedTouches) { if (t.identifier === joy.id) { joy.id = null; joy.x = joy.y = 0; $("stick").style.display = "none"; $("knob").style.transform = ""; } if (t.identifier === look.id) look.id = null; } };
 view.addEventListener("touchend", endTouch); view.addEventListener("touchcancel", endTouch);
-$("bAct").addEventListener("click", (e) => { e.stopPropagation(); interact(); });
+const tapBtn = (id, fn) => { const el = $(id); el.addEventListener("pointerdown", (e) => { e.preventDefault(); e.stopPropagation(); fn(); }); el.addEventListener("touchstart", (e) => e.stopPropagation(), { passive: true }); };
 let runToggle = false;
-$("bRun").addEventListener("click", (e) => { e.stopPropagation(); runToggle = !runToggle; $("bRun").classList.toggle("on", runToggle); });
-$("bMenu").addEventListener("click", (e) => { e.stopPropagation(); toggleMenu(); });
+function setRun(v) { runToggle = v; $("bRun").classList.toggle("on", runToggle); $("bRun").textContent = runToggle ? "跑步中" : "跑"; $("runTag").style.display = runToggle ? "block" : "none"; }
+tapBtn("bAct", () => interact());
+tapBtn("bRun", () => setRun(!runToggle));
+tapBtn("bMenu", () => toggleMenu());
+addEventListener("keydown", (e) => { if (e.code === "KeyR") setRun(!runToggle); if (e.code === "KeyB") openAlbum(); });
 
 // ---------- 互動
 let nearTarget = false, nearItem = null, nearNpc = null;
+let lastAct = 0;
 function interact() {
   if (inStory || paused) return;
+  if (performance.now() - lastAct < 350) return; lastAct = performance.now();
   ambient.unlock();
+  if (itemOpen) return closeItem();
   if (nearTarget) return runBeat();
   if (nearItem) return pickItem(nearItem);
   if (nearNpc) return chatter(nearNpc);
@@ -256,9 +263,30 @@ function interact() {
 function pickItem(it) {
   if (!save.items.includes(it.id)) { save.items.push(it.id); store.set(SAVE, save); }
   it.obj.visible = false; ambient.chime();
-  $("itemT").textContent = it.label; $("itemD").textContent = it.text; $("itemN").textContent = `回憶收藏 ${save.items.length}`;
-  $("item").classList.add("show"); clearTimeout(pickItem.h); pickItem.h = setTimeout(() => $("item").classList.remove("show"), 5200);
+  showItem(it.label, it.text, `已收進收藏冊（${save.items.length} / ${ITEMS.length}）　點一下關閉`);
 }
+let itemOpen = false;
+function showItem(t, d, n) { $("itemT").textContent = t; $("itemD").textContent = d; $("itemN").textContent = n; $("item").classList.add("show"); itemOpen = true; clearTimeout(showItem.h); showItem.h = setTimeout(closeItem, 12000); }
+function closeItem() { $("item").classList.remove("show"); itemOpen = false; }
+$("item").addEventListener("pointerdown", (e) => { e.preventDefault(); e.stopPropagation(); closeItem(); });
+// ---------- 收藏冊
+function openAlbum() {
+  if (inStory) return;
+  const box = $("albumList"); box.innerHTML = "";
+  let lastMap = null;
+  for (const it of ITEMS) {
+    if (it.map !== lastMap) { lastMap = it.map; const h = document.createElement("div"); h.className = "amap"; h.textContent = MAP_NAMES[it.map] || it.map; box.appendChild(h); }
+    const got = save.items.includes(it.id);
+    const d = document.createElement("button"); d.className = "aitem" + (got ? "" : " locked");
+    d.innerHTML = got ? `<b>${it.label}</b>` : `<b>？？？</b>`;
+    if (got) d.onclick = () => { $("albumRead").innerHTML = `<h3>${it.label}</h3><p>${it.text}</p>`; };
+    box.appendChild(d);
+  }
+  $("albumN").textContent = `已收集 ${save.items.length} / ${ITEMS.length} 件回憶`;
+  $("albumRead").innerHTML = "<p>點選左邊已收集的回憶，就能重新閱讀。沒找到的會顯示「？？？」，可以回到那個地方找找看。</p>";
+  $("menu").style.display = "none"; $("album").style.display = "flex"; paused = true;
+}
+$("aClose").onclick = () => { $("album").style.display = "none"; paused = $("title").style.display === "flex"; };
 const CHAT = {
   villager: ["今天的風真大啊。", "聽說牧師家的太太又生病了。", "年輕人，走路要看路喔。"],
   villager_f: ["市場的魚今天特別新鮮。", "你是誰家的孩子？", "這條路走到底就是教堂。"],
@@ -273,6 +301,19 @@ function chatter(p) {
 function bubble(p, text) { const b = $("bubble"); b.textContent = text; b.dataset.who = p.id; b.style.display = "block"; clearTimeout(bubble.h); bubble.h = setTimeout(() => (b.style.display = "none"), 2600); bubble.p = p; }
 
 // ---------- 碰撞
+function blockedAt(x, z, r = .28) {
+  for (const c of world.colliders) if (x + r > c.x0 && x - r < c.x1 && z + r > c.z0 && z - r < c.z1) return true;
+  for (const k in npcs) { const p = npcs[k].root.position; if (Math.hypot(x - p.x, z - p.z) < .5) return true; }
+  return false;
+}
+function moveHero(dx, dz) {
+  const B = world.bounds; const stuck = blockedAt(player.x, player.z);
+  let nx = clamp(player.x + dx, B.x0, B.x1), nz = clamp(player.z + dz, B.z0, B.z1);
+  if (stuck || !blockedAt(nx, player.z)) player.x = nx;
+  if (stuck || !blockedAt(player.x, nz)) player.z = nz;
+  // 斜著卡在牆角時，試試只走一小步
+  if (!stuck && Math.abs(player.x - nx) > 1e-4 && Math.abs(player.z - nz) > 1e-4) { const sx = player.x + dx * .3; if (!blockedAt(sx, player.z)) player.x = sx; }
+}
 function collide(nx, nz, r = .3) {
   const B = world.bounds; nx = clamp(nx, B.x0, B.x1); nz = clamp(nz, B.z0, B.z1);
   for (const c of world.colliders) {
@@ -299,14 +340,14 @@ function tick() {
     ix += joy.x; iz += joy.y;
   }
   const il = Math.hypot(ix, iz);
-  const run = keys.ShiftLeft || keys.ShiftRight || runToggle || il > 0.95 && joy.id !== null && false;
+  const run = keys.ShiftLeft || keys.ShiftRight || runToggle || (joy.id !== null && il > 0.92);
   const maxSp = (heroId === "david_child" ? 3.0 : 3.4) * (run ? 1.9 : 1);
   if (il > .05) {
     const a = Math.atan2(ix, iz) + camS.yaw; const sp = maxSp * Math.min(1, il);
     player.vx = Math.sin(a) * sp; player.vz = Math.cos(a) * sp;
     let d = a - player.ry; while (d > Math.PI) d -= Math.PI * 2; while (d < -Math.PI) d += Math.PI * 2; player.ry += d * Math.min(1, dt * 12);
   } else { player.vx *= .7; player.vz *= .7; }
-  [player.x, player.z] = collide(player.x + player.vx * dt, player.z + player.vz * dt);
+  moveHero(player.vx * dt, player.vz * dt);
   hero.root.position.set(player.x, 0, player.z); hero.root.rotation.y = player.ry;
   hero.speed = Math.hypot(player.vx, player.vz); hero.update(dt, T);
   // NPC：靠近時轉頭看玩家
@@ -360,7 +401,7 @@ function tick() {
   world.items.forEach((it) => { if (save.items.includes(it.id)) it.obj.visible = false; });
   nearNpc = null; for (const k in npcs) { const p = npcs[k]; if (CHAT[p.id] && Math.hypot(p.root.position.x - player.x, p.root.position.z - player.z) < 1.8) nearNpc = p; }
   const act = $("bAct");
-  const label = nearTarget ? (b?.npc ? "對話" : "查看") : nearItem ? "拾取" : nearNpc ? "攀談" : "";
+  const label = itemOpen ? "關閉" : nearTarget ? (b?.npc ? "對話" : "查看") : nearItem ? "拾取" : nearNpc ? "攀談" : "";
   act.textContent = label; act.style.display = label && !inStory && !paused ? "flex" : "none";
   $("hint").textContent = !isTouch && label ? `按 E ${label}` : ""; $("hint").style.display = !isTouch && label && !inStory ? "block" : "none";
   if (bubble.p && $("bubble").style.display === "block") { const v = bubble.p.root.position.clone(); v.y = (bubble.p.ap.h || 1.7) + .5; v.project(camera); $("bubble").style.left = (v.x + 1) / 2 * innerWidth + "px"; $("bubble").style.top = (1 - v.y) / 2 * innerHeight + "px"; }
@@ -383,6 +424,14 @@ function renderChapters() {
   $("memo").textContent = `已收集回憶：${save.items.length} 件`;
 }
 $("mClose").onclick = () => toggleMenu();
+$("mAlbum").onclick = () => openAlbum();
+$("mStuck").onclick = () => {
+  // 卡住時：傳送到目標附近的空地
+  const b = BEATS[beatIdx]; const tp = b ? targetPos(b) : { x: 0, z: 0 };
+  let best = null; for (let r = 1.5; r < 12 && !best; r += .5) for (let a = 0; a < 6.28; a += .4) { const x = tp.x + Math.sin(a) * r, z = tp.z + Math.cos(a) * r; if (!blockedAt(x, z, .4)) { best = [x, z]; break; } }
+  if (best) { player.x = best[0]; player.z = best[1]; }
+  toggleMenu();
+};
 $("mSave").onclick = () => { store.set(SAVE, save); $("mSave").textContent = "已存檔 ✓"; setTimeout(() => ($("mSave").textContent = "存檔"), 1200); };
 $("mTitle").onclick = () => { $("menu").style.display = "none"; showTitle(); };
 function showTitle() { $("title").style.display = "flex"; paused = true; $("tCont").style.display = save.beat > 0 ? "block" : "none"; }

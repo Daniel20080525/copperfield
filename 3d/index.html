@@ -36,8 +36,18 @@
   @keyframes loc{0%{opacity:0;letter-spacing:.6em}20%{opacity:1;letter-spacing:.25em}75%{opacity:1}100%{opacity:0}}
   #locT{font-size:38px;text-shadow:0 2px 12px #000;letter-spacing:.25em}
   #locS{font-size:16px;color:#e8d6a8;margin-top:8px;text-shadow:0 2px 6px #000}
-  #item{left:50%;bottom:16%;transform:translate(-50%,20px);width:min(560px,84vw);background:rgba(25,17,9,.9);border:1px solid #c9a45a;padding:14px 20px;opacity:0;transition:.4s;border-radius:6px}
-  #item.show{opacity:1;transform:translate(-50%,0)}
+  #item{position:fixed;z-index:8;left:50%;top:50%;transform:translate(-50%,-40%);width:min(600px,80vw);background:rgba(25,17,9,.94);border:2px solid #c9a45a;padding:18px 24px;opacity:0;transition:.35s;border-radius:8px;pointer-events:none;cursor:pointer;box-shadow:0 10px 40px rgba(0,0,0,.6)}
+  #item.show{opacity:1;transform:translate(-50%,-50%);pointer-events:auto}
+  #runTag{right:calc(max(24px,env(safe-area-inset-right)) + 104px);bottom:100px;font-size:13px;color:#ffd27a;display:none}
+  #album{position:fixed;inset:0;z-index:14;display:none;background:rgba(10,6,2,.94);padding:3vh 3vw;box-sizing:border-box;gap:2vw}
+  #albumL{flex:1.1;overflow-y:auto;-webkit-overflow-scrolling:touch}
+  #albumR{flex:1;display:flex;flex-direction:column;border-left:1px solid #5a4020;padding-left:2vw}
+  #albumRead{flex:1;overflow-y:auto;font-size:17px;line-height:1.9}
+  #albumRead h3{color:#ffd27a;margin:4px 0 10px;font-size:22px}
+  #albumN{color:#d8b46a;font-size:18px;margin-bottom:6px}
+  .amap{color:#d8b46a;font-size:14px;margin:12px 0 4px;letter-spacing:.1em;border-bottom:1px solid #3a2a14}
+  .aitem{font-family:inherit;display:inline-block;margin:3px;padding:8px 12px;background:rgba(60,40,18,.9);border:1px solid #8a6a3a;color:#f5e6c0;font-size:15px;cursor:pointer;border-radius:4px}
+  .aitem.locked{opacity:.4;cursor:default}
   #itemT{color:#ffd27a;font-size:19px;margin-bottom:6px}
   #itemD{font-size:15px;line-height:1.7}
   #itemN{font-size:12px;color:#a8946a;margin-top:6px;text-align:right}
@@ -72,7 +82,8 @@
 <div id="moveHint" class="hud"></div>
 <div id="bubble"></div>
 <div id="loc" class="hud"><div id="locT"></div><div id="locS"></div></div>
-<div id="item" class="hud"><div id="itemT"></div><div id="itemD"></div><div id="itemN"></div></div>
+<div id="runTag" class="hud">跑步中</div>
+<div id="item"><div id="itemT"></div><div id="itemD"></div><div id="itemN"></div></div>
 <button id="bAct" class="btn">對話</button>
 <button id="bRun" class="btn">跑</button>
 <button id="bMenu" class="btn">☰</button>
@@ -83,12 +94,16 @@
   <button class="tb" id="tCont">繼續旅程</button>
   <button class="tb" id="tNew">開始新的人生</button>
   <button class="tb" onclick="location.href='../index.html'">2D 繪本版</button>
-  <div class="note">改編自查爾斯・狄更斯 1850 年原著　｜　電腦：WASD 移動、滑鼠拖曳轉視角、E 互動、Shift 奔跑　｜　手機：左邊搖桿移動、右邊滑動轉視角</div>
+  <div class="note">改編自查爾斯・狄更斯 1850 年原著　｜　電腦：WASD 移動、拖曳滑鼠轉視角、E 互動、Shift 或 R 奔跑、B 收藏冊　｜　手機：左邊搖桿移動、右邊滑動轉視角</div>
 </div>
 <div id="menu">
   <div id="memo"></div>
   <div id="chaps"></div>
-  <div class="row"><button class="tb" id="mClose">繼續</button><button class="tb" id="mSave">存檔</button><button class="tb" id="mTitle">回到標題</button></div>
+  <div class="row"><button class="tb" id="mClose">繼續</button><button class="tb" id="mAlbum">收藏冊</button><button class="tb" id="mSave">存檔</button><button class="tb" id="mStuck">卡住了？</button><button class="tb" id="mTitle">回到標題</button></div>
+</div>
+<div id="album">
+  <div id="albumL"><div id="albumN"></div><div id="albumList"></div></div>
+  <div id="albumR"><div id="albumRead"></div><button class="tb" id="aClose" style="align-self:center">關閉</button></div>
 </div>
 <div id="rotate"><div style="font-size:60px">⟲</div>請把手機轉成橫向</div>
 <iframe id="story" src="../index.html?embed=1" title="劇情"></iframe>
@@ -97,7 +112,7 @@
 <script src="../story.js"></script>
 <script type="module" src="js/main.js"></script>
 <script>
-  document.getElementById("moveHint").textContent = matchMedia("(pointer:coarse)").matches ? "左邊拖曳移動・右邊滑動看四周" : "WASD 移動・拖曳滑鼠轉視角・Shift 奔跑";
+  document.getElementById("moveHint").textContent = matchMedia("(pointer:coarse)").matches ? "左邊拖曳移動（推到底就會跑）・右邊滑動看四周" : "WASD 移動・拖曳滑鼠轉視角・Shift 奔跑・B 收藏冊";
 </script>
 </body>
 </html>

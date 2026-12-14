@@ -11,36 +11,36 @@ export const APPEAR = {
   david: A(1.78, 0x2f2a34, 0x2c2a30, 0x6a3e20, { model: "david_adult" }),
   clara: A(1.62, 0xe8dcc8, 0xd8c8b0, 0xb06a34, { skirt: true, hat: "cap" }),
   peggotty: A(1.6, 0x8a4a3a, 0x6a4a3a, 0x5a3a24, { skirt: true, hat: "cap", wide: 1.25, apron: 0xf0ead8 }),
-  murdstone: A(1.86, 0x1d1c22, 0x1a1a1e, 0x141414, { hat: "top" }),
-  jane: A(1.72, 0x2a2430, 0x2a2430, 0x1a1a1a, { skirt: true, hat: "bonnet", hatc: 0x222222 }),
-  danpeg: A(1.85, 0x2f4766, 0x3a3a36, 0x6a6a62, { hat: "sou", hatc: 0x2a3a4a, wide: 1.2, beard: true }),
+  murdstone: A(1.86, 0x1d1c22, 0x1a1a1e, 0x141414, { hat: "top", mean: true, eye: 0x1a1a1a }),
+  jane: A(1.72, 0x2a2430, 0x2a2430, 0x1a1a1a, { skirt: true, hat: "bonnet", hatc: 0x222222, mean: true }),
+  danpeg: A(1.85, 0x2f4766, 0x3a3a36, 0x6a6a62, { hat: "sou", hatc: 0x2a3a4a, wide: 1.2, beard: true, old: true }),
   emily_child: A(1.1, 0x7fa3c8, 0x7fa3c8, 0xd9b060, { skirt: true }),
-  emily: A(1.62, 0x6b8fb3, 0x6b8fb3, 0xd9b060, { skirt: true, hat: "bonnet", hatc: 0xe8dcc0 }),
+  emily: A(1.62, 0x6b8fb3, 0x6b8fb3, 0xd9b060, { skirt: true, hat: "bonnet", hatc: 0xe8dcc0, eye: 0x3a6aa0 }),
   ham: A(1.92, 0x5a6a48, 0x3a3a34, 0x5a3a20, { hat: "sou", hatc: 0x3a4a2a, wide: 1.2 }),
-  gummidge: A(1.58, 0x4a3a3a, 0x3a3030, 0x9a9a9a, { skirt: true, hat: "cap", shawl: 0x6a5a4a }),
+  gummidge: A(1.58, 0x4a3a3a, 0x3a3030, 0x9a9a9a, { skirt: true, hat: "cap", shawl: 0x6a5a4a, old: true }),
   steerforth: A(1.84, 0x4a2a4a, 0xd8d0c0, 0x2a1a12),
   traddles: A(1.7, 0x5a5a32, 0x4a4a3a, 0x8a5a2a),
-  creakle: A(1.7, 0x2a1e1e, 0x1e1a1a, 0xc0c0c0, { wide: 1.35, bald: true }),
+  creakle: A(1.7, 0x2a1e1e, 0x1e1a1a, 0xc0c0c0, { wide: 1.35, bald: true, mean: true, old: true }),
   mell: A(1.75, 0x4a4030, 0x3a3428, 0x6a4a2a, { thin: true }),
   barkis: A(1.72, 0x6a5038, 0x4a3a2a, 0x7a6a5a, { hat: "top", hatc: 0x3a2a1a, wide: 1.15 }),
   micawber: A(1.7, 0x6a4a2a, 0xc8b890, 0x5a4a3a, { bald: true, wide: 1.3, hat: "top" }),
   mrsmicawber: A(1.62, 0x6a4a5a, 0x6a4a5a, 0x4a3020, { skirt: true, hat: "bonnet", hatc: 0x9a7a6a }),
-  betsey: A(1.66, 0x3f5232, 0x3f5232, 0xb8b0a0, { skirt: true, hat: "bonnet", hatc: 0x2a2a2a }),
-  dick: A(1.74, 0x6a6a7a, 0x8a8478, 0xd8d0c8),
-  wickfield: A(1.78, 0x2a2a30, 0x2a2a30, 0xd0ccc4),
+  betsey: A(1.66, 0x3f5232, 0x3f5232, 0xb8b0a0, { skirt: true, hat: "bonnet", hatc: 0x2a2a2a, old: true }),
+  dick: A(1.74, 0x6a6a7a, 0x8a8478, 0xd8d0c8, { old: true }),
+  wickfield: A(1.78, 0x2a2a30, 0x2a2a30, 0xd0ccc4, { old: true }),
   agnes_child: A(1.25, 0x5a6a8a, 0x5a6a8a, 0x3a2a1a, { skirt: true }),
   agnes: A(1.65, 0x4a5a7a, 0x4a5a7a, 0x3a2a1a, { skirt: true }),
-  uriah: A(1.9, 0x1e1e22, 0x1e1e22, 0xb04a2a, { thin: true }),
+  uriah: A(1.9, 0x1e1e22, 0x1e1e22, 0xb04a2a, { thin: true, mean: true, eye: 0x8a2a1a }),
   mrsheep: A(1.6, 0x1e1e22, 0x1e1e22, 0x6a5a4a, { skirt: true, hat: "cap", hatc: 0x2a2a2a }),
-  strong: A(1.72, 0x3a3030, 0x2a2626, 0xd0d0d0),
+  strong: A(1.72, 0x3a3030, 0x2a2626, 0xd0d0d0, { old: true }),
   annie: A(1.62, 0xd8c8d8, 0xd8c8d8, 0x6a4a2a, { skirt: true }),
   spenlow: A(1.72, 0x22222a, 0x22222a, 0x8a8a8a, { hat: "top" }),
-  dora: A(1.52, 0xf0d8e0, 0xf0d8e0, 0xe0b860, { skirt: true, hat: "bonnet", hatc: 0xf0e0c0 }),
-  mrssteerforth: A(1.66, 0x5a2a3a, 0x5a2a3a, 0xd0c8c0, { skirt: true }),
+  dora: A(1.52, 0xf0d8e0, 0xf0d8e0, 0xe0b860, { skirt: true, hat: "bonnet", hatc: 0xf0e0c0, eye: 0x3a6aa0 }),
+  mrssteerforth: A(1.66, 0x5a2a3a, 0x5a2a3a, 0xd0c8c0, { skirt: true, old: true }),
   rosa: A(1.66, 0x3a2a3a, 0x3a2a3a, 0x1a1414, { skirt: true }),
   littimer: A(1.78, 0x1a1a22, 0x1a1a22, 0x3a3a3a),
   martha: A(1.6, 0x5a4a4a, 0x4a3a3a, 0x5a3a2a, { skirt: true, shawl: 0x5a5040 }),
-  aunts: A(1.6, 0x6a5a7a, 0x6a5a7a, 0xc0bcb4, { skirt: true, hat: "bonnet", hatc: 0x8a6a8a }),
+  aunts: A(1.6, 0x6a5a7a, 0x6a5a7a, 0xc0bcb4, { skirt: true, hat: "bonnet", hatc: 0x8a6a8a, old: true }),
   boy: A(1.4, 0x5a4a3a, 0x4a3a2a, 0x3a2a1a, { hat: "cap2" }),
   villager: A(1.72, 0x5a5048, 0x3a3630, 0x4a3a2a, { hat: "cap2" }),
   villager_f: A(1.6, 0x7a6a5a, 0x7a6a5a, 0x5a3a2a, { skirt: true, hat: "cap" }),
@@ -59,6 +59,40 @@ function nameTag(text, color = "#3a2410") {
   return s;
 }
 
+// 臉：畫在頭部球體上的貼圖（眼白、虹膜、睫毛、眉毛、鼻子、嘴巴、腮紅）
+const FACE = {};
+function faceTex(ap) {
+  const key = [ap.hair, ap.eye || 0, ap.skirt ? 1 : 0, ap.old ? 1 : 0, ap.mean ? 1 : 0].join();
+  if (FACE[key]) return FACE[key];
+  const c = document.createElement("canvas"); c.width = 512; c.height = 256; const g = c.getContext("2d");
+  g.fillStyle = "#f0c8a8"; g.fillRect(0, 0, 512, 256);
+  const cx = 128, ey = 146, hair = "#" + new THREE.Color(ap.hair).getHexString(), iris = "#" + new THREE.Color(ap.eye || 0x4a3420).getHexString();
+  g.save(); g.translate(cx, ey + 10); g.scale(1.35, 1.35); g.translate(-cx, -ey - 10);
+  // 腮紅
+  for (const sx of [-1, 1]) { const gr = g.createRadialGradient(cx + sx * 40, ey + 34, 2, cx + sx * 40, ey + 34, 20); gr.addColorStop(0, ap.skirt ? "rgba(230,120,120,.45)" : "rgba(220,130,110,.25)"); gr.addColorStop(1, "rgba(230,120,120,0)"); g.fillStyle = gr; g.fillRect(cx + sx * 40 - 22, ey + 12, 44, 44); }
+  for (const sx of [-1, 1]) {
+    const x = cx + sx * 24;
+    g.fillStyle = "#fffaf2"; g.beginPath(); g.ellipse(x, ey, 11, ap.mean ? 5 : 8, 0, 0, 7); g.fill();
+    g.fillStyle = iris; g.beginPath(); g.arc(x + sx * .5, ey + 1, 6.2, 0, 7); g.fill();
+    g.fillStyle = "#120c08"; g.beginPath(); g.arc(x + sx * .5, ey + 1, 3, 0, 7); g.fill();
+    g.fillStyle = "#fff"; g.beginPath(); g.arc(x - 2, ey - 2, 1.8, 0, 7); g.fill();
+    g.strokeStyle = "#2a1a10"; g.lineWidth = ap.skirt ? 3 : 2.2; g.beginPath(); g.ellipse(x, ey, 11.5, ap.mean ? 5.5 : 8.5, 0, Math.PI * 1.05, Math.PI * 1.95); g.stroke();
+    // 眉毛
+    g.strokeStyle = hair; g.lineWidth = ap.skirt ? 3 : 4.5; g.beginPath();
+    if (ap.mean) { g.moveTo(x - sx * 13, ey - 16); g.lineTo(x + sx * 11, ey - 10); } else { g.moveTo(x - 12, ey - 14 + (sx > 0 ? 0 : 0)); g.quadraticCurveTo(x, ey - 20, x + 12, ey - 14); }
+    g.stroke();
+    if (ap.old) { g.strokeStyle = "rgba(120,70,50,.45)"; g.lineWidth = 1.5; g.beginPath(); g.moveTo(x + sx * 14, ey + 2); g.lineTo(x + sx * 20, ey - 2); g.moveTo(x + sx * 14, ey + 6); g.lineTo(x + sx * 20, ey + 6); g.stroke(); }
+  }
+  // 鼻子
+  g.strokeStyle = "rgba(150,90,70,.7)"; g.lineWidth = 2.2; g.beginPath(); g.moveTo(cx - 2, ey + 6); g.quadraticCurveTo(cx + 6, ey + 22, cx - 3, ey + 26); g.stroke();
+  // 嘴巴
+  g.strokeStyle = ap.skirt ? "#b0505a" : "#8a4a3a"; g.lineWidth = 3; g.beginPath();
+  if (ap.mean) { g.moveTo(cx - 12, ey + 44); g.lineTo(cx + 12, ey + 42); } else { g.moveTo(cx - 11, ey + 40); g.quadraticCurveTo(cx, ey + 47, cx + 11, ey + 40); }
+  g.stroke();
+  if (ap.skirt) { g.fillStyle = "rgba(200,90,100,.5)"; g.beginPath(); g.ellipse(cx, ey + 43, 7, 2.5, 0, 0, 7); g.fill(); }
+  g.restore();
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; FACE[key] = t; return t;
+}
 function buildProcedural(ap) {
   const g = new THREE.Group(); const H = ap.h, k = H / 1.75, wd = (ap.wide || 1) * (ap.thin ? .85 : 1);
   const M = (c, r = .85) => new THREE.MeshStandardMaterial({ color: c, roughness: r });
@@ -87,11 +121,12 @@ function buildProcedural(ap) {
     g.add(piv); rig.arms.push(piv);
   }
   const hy = legLen + torso + .08 * k + headR;
-  const head = part(new THREE.SphereGeometry(headR, 16, 12), M(SKIN, .7), 0, hy, 0); g.add(head);
-  // 眼睛
-  for (const sx of [-1, 1]) g.add(part(new THREE.SphereGeometry(.018, 6, 5), M(0x1a1410, .3), sx * headR * .38, hy + .01, headR * .9));
+  const head = part(new THREE.SphereGeometry(headR, 24, 16), new THREE.MeshStandardMaterial({ map: faceTex(ap), roughness: .7 }), 0, hy, 0); head.scale.set(.92, 1.05, .95); g.add(head);
+  // 耳朵、脖子
+  for (const sx of [-1, 1]) { const ear = part(new THREE.SphereGeometry(headR * .22, 8, 6), M(SKIN, .7), sx * headR * .9, hy, 0); ear.scale.set(.5, 1, .8); g.add(ear); }
+  g.add(part(new THREE.CylinderGeometry(headR * .38, headR * .42, .1 * k, 10), M(SKIN, .7), 0, hy - headR * .95, 0));
   // 頭髮
-  if (!ap.bald) { const hr = part(new THREE.SphereGeometry(headR * 1.06, 14, 10, 0, Math.PI * 2, 0, Math.PI * .55), M(ap.hair, .9), 0, hy + .01, -.01); g.add(hr); if (ap.skirt) g.add(part(new THREE.SphereGeometry(headR * .55, 10, 8), M(ap.hair, .9), 0, hy - .02, -headR * .9)); }
+  if (!ap.bald) { const hr = part(new THREE.SphereGeometry(headR * 1.06, 14, 10, 0, Math.PI * 2, 0, Math.PI * .47), M(ap.hair, .9), 0, hy + .01, -.01); g.add(hr); if (ap.skirt) g.add(part(new THREE.SphereGeometry(headR * .55, 10, 8), M(ap.hair, .9), 0, hy - .02, -headR * .9)); }
   else g.add(part(new THREE.TorusGeometry(headR * .9, .03, 6, 14, Math.PI), M(ap.hair), 0, hy - .02, -.02));
   if (ap.beard) g.add(part(new THREE.SphereGeometry(headR * .75, 10, 8, 0, Math.PI * 2, Math.PI * .45, Math.PI * .55), M(ap.hair), 0, hy - .04, .04));
   // 帽子
