@@ -1,0 +1,157 @@
+// 人物：先用程式做的低多邊形人形（暫代），之後若 models/<id>.glb 存在就換成 Meshy 做的 3D 模型
+import * as THREE from "three";
+import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+import { clone as skClone } from "three/addons/utils/SkeletonUtils.js";
+
+// 外觀：h 身高、coat 上衣、legs 下身、skirt 是否穿裙、hair 髮色、hat 帽型
+const A = (h, coat, legs, hair, o = {}) => ({ h, coat, legs, hair, ...o });
+export const APPEAR = {
+  david_child: A(1.15, 0x4a5a78, 0x3a3a48, 0x7a4a26, { model: "david_child" }),
+  david_teen: A(1.55, 0x3d4a66, 0x34323c, 0x7a4a26, { model: "david_teen" }),
+  david: A(1.78, 0x2f2a34, 0x2c2a30, 0x6a3e20, { model: "david_adult" }),
+  clara: A(1.62, 0xe8dcc8, 0xd8c8b0, 0xb06a34, { skirt: true, hat: "cap" }),
+  peggotty: A(1.6, 0x8a4a3a, 0x6a4a3a, 0x5a3a24, { skirt: true, hat: "cap", wide: 1.25, apron: 0xf0ead8 }),
+  murdstone: A(1.86, 0x1d1c22, 0x1a1a1e, 0x141414, { hat: "top" }),
+  jane: A(1.72, 0x2a2430, 0x2a2430, 0x1a1a1a, { skirt: true, hat: "bonnet", hatc: 0x222222 }),
+  danpeg: A(1.85, 0x2f4766, 0x3a3a36, 0x6a6a62, { hat: "sou", hatc: 0x2a3a4a, wide: 1.2, beard: true }),
+  emily_child: A(1.1, 0x7fa3c8, 0x7fa3c8, 0xd9b060, { skirt: true }),
+  emily: A(1.62, 0x6b8fb3, 0x6b8fb3, 0xd9b060, { skirt: true, hat: "bonnet", hatc: 0xe8dcc0 }),
+  ham: A(1.92, 0x5a6a48, 0x3a3a34, 0x5a3a20, { hat: "sou", hatc: 0x3a4a2a, wide: 1.2 }),
+  gummidge: A(1.58, 0x4a3a3a, 0x3a3030, 0x9a9a9a, { skirt: true, hat: "cap", shawl: 0x6a5a4a }),
+  steerforth: A(1.84, 0x4a2a4a, 0xd8d0c0, 0x2a1a12),
+  traddles: A(1.7, 0x5a5a32, 0x4a4a3a, 0x8a5a2a),
+  creakle: A(1.7, 0x2a1e1e, 0x1e1a1a, 0xc0c0c0, { wide: 1.35, bald: true }),
+  mell: A(1.75, 0x4a4030, 0x3a3428, 0x6a4a2a, { thin: true }),
+  barkis: A(1.72, 0x6a5038, 0x4a3a2a, 0x7a6a5a, { hat: "top", hatc: 0x3a2a1a, wide: 1.15 }),
+  micawber: A(1.7, 0x6a4a2a, 0xc8b890, 0x5a4a3a, { bald: true, wide: 1.3, hat: "top" }),
+  mrsmicawber: A(1.62, 0x6a4a5a, 0x6a4a5a, 0x4a3020, { skirt: true, hat: "bonnet", hatc: 0x9a7a6a }),
+  betsey: A(1.66, 0x3f5232, 0x3f5232, 0xb8b0a0, { skirt: true, hat: "bonnet", hatc: 0x2a2a2a }),
+  dick: A(1.74, 0x6a6a7a, 0x8a8478, 0xd8d0c8),
+  wickfield: A(1.78, 0x2a2a30, 0x2a2a30, 0xd0ccc4),
+  agnes_child: A(1.25, 0x5a6a8a, 0x5a6a8a, 0x3a2a1a, { skirt: true }),
+  agnes: A(1.65, 0x4a5a7a, 0x4a5a7a, 0x3a2a1a, { skirt: true }),
+  uriah: A(1.9, 0x1e1e22, 0x1e1e22, 0xb04a2a, { thin: true }),
+  mrsheep: A(1.6, 0x1e1e22, 0x1e1e22, 0x6a5a4a, { skirt: true, hat: "cap", hatc: 0x2a2a2a }),
+  strong: A(1.72, 0x3a3030, 0x2a2626, 0xd0d0d0),
+  annie: A(1.62, 0xd8c8d8, 0xd8c8d8, 0x6a4a2a, { skirt: true }),
+  spenlow: A(1.72, 0x22222a, 0x22222a, 0x8a8a8a, { hat: "top" }),
+  dora: A(1.52, 0xf0d8e0, 0xf0d8e0, 0xe0b860, { skirt: true, hat: "bonnet", hatc: 0xf0e0c0 }),
+  mrssteerforth: A(1.66, 0x5a2a3a, 0x5a2a3a, 0xd0c8c0, { skirt: true }),
+  rosa: A(1.66, 0x3a2a3a, 0x3a2a3a, 0x1a1414, { skirt: true }),
+  littimer: A(1.78, 0x1a1a22, 0x1a1a22, 0x3a3a3a),
+  martha: A(1.6, 0x5a4a4a, 0x4a3a3a, 0x5a3a2a, { skirt: true, shawl: 0x5a5040 }),
+  aunts: A(1.6, 0x6a5a7a, 0x6a5a7a, 0xc0bcb4, { skirt: true, hat: "bonnet", hatc: 0x8a6a8a }),
+  boy: A(1.4, 0x5a4a3a, 0x4a3a2a, 0x3a2a1a, { hat: "cap2" }),
+  villager: A(1.72, 0x5a5048, 0x3a3630, 0x4a3a2a, { hat: "cap2" }),
+  villager_f: A(1.6, 0x7a6a5a, 0x7a6a5a, 0x5a3a2a, { skirt: true, hat: "cap" }),
+  fisher: A(1.78, 0x3a4a5a, 0x3a3a36, 0x5a4a3a, { hat: "sou", hatc: 0x3a4a2a }),
+  schoolboy: A(1.35, 0x3a3a4a, 0x2a2a30, 0x6a4a2a),
+};
+const SKIN = 0xf0c8a8;
+
+// 名牌
+function nameTag(text, color = "#3a2410") {
+  const c = document.createElement("canvas"); c.width = 256; c.height = 64; const g = c.getContext("2d");
+  g.fillStyle = "rgba(25,18,10,.72)"; g.beginPath(); g.roundRect(4, 8, 248, 48, 22); g.fill();
+  g.fillStyle = "#f5e6c0"; g.font = "bold 30px 'Noto Serif TC',serif"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(text, 128, 33);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
+  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, depthTest: false, transparent: true })); s.scale.set(1.1, .275, 1); s.renderOrder = 10;
+  return s;
+}
+
+function buildProcedural(ap) {
+  const g = new THREE.Group(); const H = ap.h, k = H / 1.75, wd = (ap.wide || 1) * (ap.thin ? .85 : 1);
+  const M = (c, r = .85) => new THREE.MeshStandardMaterial({ color: c, roughness: r });
+  const part = (geo, m, x, y, z) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); o.castShadow = true; return o; };
+  const legLen = .82 * k, torso = .62 * k, headR = .13 * k + .03;
+  const rig = { legs: [], arms: [] };
+  if (ap.skirt) {
+    const sk = part(new THREE.CylinderGeometry(.16 * k * wd, .36 * k * wd, legLen + .05, 14), M(ap.legs), 0, legLen / 2, 0); g.add(sk);
+    if (ap.apron) g.add(part(new THREE.BoxGeometry(.32 * k * wd, legLen * .8, .02), M(ap.apron), 0, legLen * .55, .3 * k * wd * .8));
+  } else {
+    for (const sx of [-1, 1]) {
+      const piv = new THREE.Group(); piv.position.set(sx * .09 * k * wd, legLen, 0);
+      piv.add(part(new THREE.CylinderGeometry(.065 * k, .055 * k, legLen, 8), M(ap.legs), 0, -legLen / 2, 0));
+      piv.add(part(new THREE.BoxGeometry(.1 * k, .07 * k, .22 * k), M(0x1e1612), 0, -legLen + .03, .05 * k));
+      g.add(piv); rig.legs.push(piv);
+    }
+  }
+  const body = part(new THREE.CylinderGeometry(.15 * k * wd, .17 * k * wd, torso, 12), M(ap.coat), 0, legLen + torso / 2, 0); g.add(body);
+  if (!ap.skirt) g.add(part(new THREE.CylinderGeometry(.17 * k * wd, .19 * k * wd, .28 * k, 12), M(ap.coat), 0, legLen + .02, 0)); // 外套下擺
+  if (ap.shawl) g.add(part(new THREE.ConeGeometry(.26 * k * wd, .3 * k, 12), M(ap.shawl), 0, legLen + torso - .08, 0));
+  g.add(part(new THREE.CylinderGeometry(.05 * k, .05 * k, .08 * k, 8), M(0xf2ede0), 0, legLen + torso + .02, 0)); // 領子
+  for (const sx of [-1, 1]) {
+    const piv = new THREE.Group(); piv.position.set(sx * .2 * k * wd, legLen + torso - .05, 0);
+    piv.add(part(new THREE.CylinderGeometry(.05 * k, .045 * k, .58 * k, 8), M(ap.coat), 0, -.29 * k, 0));
+    piv.add(part(new THREE.SphereGeometry(.045 * k, 8, 6), M(SKIN), 0, -.6 * k, 0));
+    g.add(piv); rig.arms.push(piv);
+  }
+  const hy = legLen + torso + .08 * k + headR;
+  const head = part(new THREE.SphereGeometry(headR, 16, 12), M(SKIN, .7), 0, hy, 0); g.add(head);
+  // 眼睛
+  for (const sx of [-1, 1]) g.add(part(new THREE.SphereGeometry(.018, 6, 5), M(0x1a1410, .3), sx * headR * .38, hy + .01, headR * .9));
+  // 頭髮
+  if (!ap.bald) { const hr = part(new THREE.SphereGeometry(headR * 1.06, 14, 10, 0, Math.PI * 2, 0, Math.PI * .55), M(ap.hair, .9), 0, hy + .01, -.01); g.add(hr); if (ap.skirt) g.add(part(new THREE.SphereGeometry(headR * .55, 10, 8), M(ap.hair, .9), 0, hy - .02, -headR * .9)); }
+  else g.add(part(new THREE.TorusGeometry(headR * .9, .03, 6, 14, Math.PI), M(ap.hair), 0, hy - .02, -.02));
+  if (ap.beard) g.add(part(new THREE.SphereGeometry(headR * .75, 10, 8, 0, Math.PI * 2, Math.PI * .45, Math.PI * .55), M(ap.hair), 0, hy - .04, .04));
+  // 帽子
+  const hc = ap.hatc ?? 0x1e1a18;
+  if (ap.hat === "top") { g.add(part(new THREE.CylinderGeometry(headR * 1.5, headR * 1.5, .02, 14), M(hc), 0, hy + headR * .75, 0)); g.add(part(new THREE.CylinderGeometry(headR * .9, headR * .95, .26 * k, 14), M(hc), 0, hy + headR * .75 + .13 * k, 0)); }
+  if (ap.hat === "bonnet") g.add(part(new THREE.SphereGeometry(headR * 1.3, 14, 10, 0, Math.PI * 2, 0, Math.PI * .6), M(hc), 0, hy + .02, -.03));
+  if (ap.hat === "cap") g.add(part(new THREE.SphereGeometry(headR * 1.12, 14, 10, 0, Math.PI * 2, 0, Math.PI * .5), M(ap.hatc ?? 0xf4efe4), 0, hy + .03, -.02));
+  if (ap.hat === "sou") { g.add(part(new THREE.CylinderGeometry(headR * 1.7, headR * 1.7, .02, 14), M(hc), 0, hy + headR * .6, 0)); g.add(part(new THREE.SphereGeometry(headR * 1.05, 12, 8, 0, Math.PI * 2, 0, Math.PI * .5), M(hc), 0, hy + headR * .45, 0)); }
+  if (ap.hat === "cap2") g.add(part(new THREE.CylinderGeometry(headR * 1.1, headR * 1.05, .1, 12), M(hc), 0, hy + headR * .8, .02));
+  return { g, rig, headY: hy + headR };
+}
+
+const loader = new GLTFLoader();
+const glbCache = {};
+let MODEL_LIST = null;
+async function tryGLB(name) {
+  if (name in glbCache) return glbCache[name];
+  glbCache[name] = null;
+  try {
+    if (!MODEL_LIST) MODEL_LIST = fetch("models/index.json").then((r) => r.ok ? r.json() : []).catch(() => []);
+    const list = await MODEL_LIST; if (!list.includes(name)) return null;
+    glbCache[name] = await loader.loadAsync(`models/${name}.glb`);
+  } catch (e) { glbCache[name] = null; }
+  return glbCache[name];
+}
+
+// 角色物件
+export class Person {
+  constructor(id, label) {
+    this.id = id; const ap = APPEAR[id] || APPEAR.villager; this.ap = ap;
+    this.root = new THREE.Group();
+    const p = buildProcedural(ap); this.body = p.g; this.rig = p.rig; this.root.add(this.body);
+    this.tag = label ? nameTag(label) : null;
+    if (this.tag) { this.tag.position.y = p.headY + .35; this.root.add(this.tag); }
+    this.speed = 0; this.phase = Math.random() * 6; this.mixer = null; this.talking = 0;
+    this.loadModel();
+  }
+  async loadModel() {
+    const name = this.ap.model || this.id;
+    const gl = await tryGLB(name); if (!gl) return;
+    const sc = skClone(gl.scene); sc.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+    const b = new THREE.Box3().setFromObject(sc); const s = this.ap.h / (b.max.y - b.min.y); sc.scale.setScalar(s); sc.position.y = -b.min.y * s;
+    this.root.remove(this.body); this.root.add(sc); this.body = sc; this.rig = null;
+    if (gl.animations?.length) {
+      this.mixer = new THREE.AnimationMixer(sc); this.acts = {};
+      for (const c of gl.animations) { const n = c.name.toLowerCase(); const k = n.includes("walk") ? "walk" : n.includes("run") ? "run" : n.includes("talk") ? "talk" : "idle"; if (!this.acts[k]) this.acts[k] = this.mixer.clipAction(c); }
+      this.cur = null; this.play("idle");
+    }
+  }
+  play(k) { if (!this.acts) return; const a = this.acts[k] || this.acts.idle || Object.values(this.acts)[0]; if (a === this.cur) return; if (this.cur) this.cur.fadeOut(.25); a.reset().fadeIn(.25).play(); this.cur = a; }
+  update(dt, t) {
+    if (this.mixer) { this.play(this.speed > 3.2 ? "run" : this.speed > .2 ? "walk" : this.talking > 0 ? "talk" : "idle"); this.mixer.update(dt); }
+    else if (this.rig) {
+      this.phase += dt * (2 + this.speed * 2.2);
+      const sw = Math.min(1, this.speed / 2) * .7;
+      this.rig.legs.forEach((l, i) => l.rotation.x = Math.sin(this.phase + i * Math.PI) * sw);
+      this.rig.arms.forEach((a, i) => a.rotation.x = -Math.sin(this.phase + i * Math.PI) * sw * .8 + (this.talking > 0 && i === 1 ? -.6 + Math.sin(t * 6) * .2 : 0));
+      this.body.position.y = Math.abs(Math.sin(this.phase)) * .03 * Math.min(1, this.speed);
+      if (this.speed < .1) this.body.scale.y = 1 + Math.sin(t * 1.8 + this.phase) * .008; // 呼吸
+    }
+    if (this.talking > 0) this.talking -= dt;
+  }
+}

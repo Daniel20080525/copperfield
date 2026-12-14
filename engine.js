@@ -360,7 +360,7 @@
   async function ending() {
     hideChar("all"); setFx("norain"); playMusic("finale");
     await banner("終", "塊肉餘生錄", "感謝遊玩。改編自查爾斯・狄更斯《塊肉餘生錄》（David Copperfield, 1850）。", 9000);
-    openDiary(); showTitle();
+    if (EMBED) return; openDiary(); showTitle();
   }
 
   // ---------- 存檔 / 讀檔
@@ -433,8 +433,38 @@
   stage.addEventListener("touchend", (e) => { const id = e.target.id; if (["tint","chars","flash","rain","bg","bg2","cg"].includes(id)) { e.preventDefault(); advance(); } }, { passive: false });
   ["menu", "choices", "title", "mini", "act", "explore"].forEach((id) => $(id).addEventListener("click", (e) => e.stopPropagation()));
 
+  // ---------- 3D 版嵌入模式：由 3D 世界呼叫，只播放某章的一段劇情
+  const EMBED = /[?&]embed=1/.test(location.search);
+  async function playSegment(idx, from, to, showBanner) {
+    if (busy) return; busy = true;
+    S.ch = idx; const ch = STORY.chapters[idx];
+    if (idx + 1 > progress.unlocked) { progress.unlocked = idx + 1; saveProgress(); }
+    setCg(null); hideChar("all"); $("text").textContent = "";
+    if (showBanner) await banner(`第 ${idx + 1} 章`, ch.title, ch.quote);
+    S.frames = [{ list: ch.script.slice(from, to), i: 0 }];
+    while (S.frames.length) {
+      const f = S.frames[S.frames.length - 1];
+      if (f.i >= f.list.length) { S.frames.pop(); continue; }
+      await exec(f.list[f.i++]);
+    }
+    busy = false; setCg(null); hideChar("all");
+    stopMusic(); S.music = null;
+  }
   // 預先載入第一章需要的圖
   document.title = "塊肉餘生錄";
-  showTitle();
-  window.__game = { S, runChapter, progress };
+  if (EMBED) {
+    document.body.classList.add("embed"); hideTitle();
+    $("bTitle").style.display = "none";
+    window.addEventListener("message", async (e) => {
+      const m = e.data || {};
+      if (m.type === "ping") { parent.postMessage({ type: "ready" }, "*"); return; }
+      if (m.type === "play") {
+        audio();
+        await playSegment(m.ch, m.from, m.to, m.banner);
+        parent.postMessage({ type: "done", ch: m.ch, from: m.from, diary: progress.diary }, "*");
+      } else if (m.type === "ending") { await ending(); parent.postMessage({ type: "done", ending: true }, "*"); }
+    });
+    parent.postMessage({ type: "ready" }, "*");
+  } else showTitle();
+  window.__game = { S, runChapter, progress, playSegment };
 })();

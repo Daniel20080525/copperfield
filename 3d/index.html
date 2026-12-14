@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#1a120a">
+<title>塊肉餘生錄 3D</title>
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="../icon-180.png">
+<style>
+  html,body{margin:0;height:100%;overflow:hidden;background:#000;font-family:"Noto Serif TC","Songti TC","PMingLiU",serif;color:#f5e6c0;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+  #view{position:fixed;inset:0;touch-action:none}
+  #view canvas{display:block}
+  .hud{position:fixed;pointer-events:none;z-index:5}
+  #obj{left:max(16px,env(safe-area-inset-left));top:14px;max-width:46vw;background:linear-gradient(90deg,rgba(20,14,8,.78),rgba(20,14,8,0));padding:10px 40px 10px 14px;border-left:3px solid #d8b46a}
+  #objC{font-size:13px;color:#d8b46a;letter-spacing:.1em}
+  #objT{font-size:19px;margin-top:3px;text-shadow:0 2px 4px #000}
+  #dist{font-size:13px;color:#cdbb90;margin-top:2px}
+  #arrow{display:none;width:0;height:0;border-top:14px solid transparent;border-bottom:14px solid transparent;border-left:26px solid #ffd27a;filter:drop-shadow(0 0 6px rgba(255,200,100,.9))}
+  #hint{bottom:22px;left:50%;transform:translateX(-50%);background:rgba(20,14,8,.75);padding:8px 18px;border-radius:20px;font-size:17px;display:none;border:1px solid #8a6a3a}
+  .btn{position:fixed;z-index:6;display:flex;align-items:center;justify-content:center;border-radius:50%;background:rgba(30,20,10,.7);border:2px solid #c9a45a;color:#f5e6c0;font-family:inherit;font-weight:bold;cursor:pointer}
+  #bAct{right:calc(max(24px,env(safe-area-inset-right)) + 0px);bottom:40px;width:92px;height:92px;font-size:22px;display:none;background:radial-gradient(circle,#7a5222,#3a2410);box-shadow:0 0 22px rgba(255,200,100,.7);animation:pulse 1.4s infinite}
+  @keyframes pulse{50%{box-shadow:0 0 34px rgba(255,210,120,1)}}
+  #bRun{right:calc(max(24px,env(safe-area-inset-right)) + 110px);bottom:30px;width:64px;height:64px;font-size:16px;display:none}
+  #bRun.on{background:#7a5222}
+  #bMenu{right:max(14px,env(safe-area-inset-right));top:12px;width:48px;height:48px;font-size:20px;border-radius:12px}
+  body.touch #bRun{display:flex}
+  #stick{position:fixed;z-index:6;width:120px;height:120px;margin:-60px 0 0 -60px;border-radius:50%;border:2px solid rgba(255,220,160,.5);background:rgba(0,0,0,.2);display:none;pointer-events:none}
+  #knob{position:absolute;left:35px;top:35px;width:50px;height:50px;border-radius:50%;background:rgba(255,220,160,.6)}
+  #moveHint{left:max(20px,env(safe-area-inset-left));bottom:20px;font-size:13px;color:#cdbb90;opacity:.85;text-shadow:0 1px 3px #000}
+  #bubble{position:fixed;z-index:5;display:none;transform:translate(-50%,-100%);background:#f5ecd8;color:#2a1a0a;padding:8px 14px;border-radius:14px;font-size:16px;max-width:240px;pointer-events:none;box-shadow:0 3px 10px rgba(0,0,0,.5)}
+  #loc{left:50%;top:26%;transform:translateX(-50%);text-align:center;opacity:0}
+  #loc.show{animation:loc 4.5s ease forwards}
+  @keyframes loc{0%{opacity:0;letter-spacing:.6em}20%{opacity:1;letter-spacing:.25em}75%{opacity:1}100%{opacity:0}}
+  #locT{font-size:38px;text-shadow:0 2px 12px #000;letter-spacing:.25em}
+  #locS{font-size:16px;color:#e8d6a8;margin-top:8px;text-shadow:0 2px 6px #000}
+  #item{left:50%;bottom:16%;transform:translate(-50%,20px);width:min(560px,84vw);background:rgba(25,17,9,.9);border:1px solid #c9a45a;padding:14px 20px;opacity:0;transition:.4s;border-radius:6px}
+  #item.show{opacity:1;transform:translate(-50%,0)}
+  #itemT{color:#ffd27a;font-size:19px;margin-bottom:6px}
+  #itemD{font-size:15px;line-height:1.7}
+  #itemN{font-size:12px;color:#a8946a;margin-top:6px;text-align:right}
+  #fade{position:fixed;inset:0;background:#000;opacity:1;z-index:20;pointer-events:none}
+  #story{position:fixed;inset:0;width:100%;height:100%;border:0;z-index:15;display:none;background:#000}
+  #title{position:fixed;inset:0;z-index:12;display:none;flex-direction:column;align-items:center;justify-content:center;background:radial-gradient(ellipse at center,rgba(0,0,0,.15),rgba(0,0,0,.7))}
+  #title h1{font-size:clamp(40px,8vw,84px);margin:0;letter-spacing:.2em;text-shadow:0 4px 20px #000}
+  #title .sub{font-size:clamp(14px,2vw,20px);color:#e8d6a8;margin:6px 0 34px;letter-spacing:.3em;text-shadow:0 2px 8px #000}
+  .tb{font-family:inherit;font-size:22px;padding:12px 46px;margin:7px;background:rgba(30,20,10,.75);color:#f5e6c0;border:1px solid #c9a45a;border-radius:4px;cursor:pointer;min-width:240px}
+  .tb:hover{background:rgba(90,60,25,.85)}
+  #title .note{position:absolute;bottom:16px;font-size:13px;color:#cdbb90;text-align:center;padding:0 20px;text-shadow:0 1px 4px #000}
+  #title a{color:#ffd27a}
+  #menu{position:fixed;inset:0;z-index:14;display:none;flex-direction:column;align-items:center;justify-content:center;background:rgba(10,6,2,.88)}
+  #chaps{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:14px;max-width:820px}
+  .chap{font-family:inherit;background:rgba(40,28,14,.9);border:1px solid #8a6a3a;color:#f5e6c0;padding:10px;cursor:pointer;text-align:left;display:flex;flex-direction:column}
+  .chap b{font-size:13px;color:#d8b46a}.chap span{font-size:16px}
+  .chap.locked{opacity:.4;cursor:default}
+  #menu .row{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+  #memo{color:#cdbb90;margin-bottom:6px}
+  body.ui-off .hud:not(#loc):not(#item),body.ui-off #bAct,body.ui-off #bRun,body.ui-off #bMenu{visibility:hidden}
+  #rotate{display:none;position:fixed;inset:0;z-index:40;background:#120c06;align-items:center;justify-content:center;flex-direction:column;font-size:20px;text-align:center}
+  @media (orientation:portrait) and (pointer:coarse){#rotate{display:flex}}
+  @media (max-height:500px){#objT{font-size:16px}#locT{font-size:28px}.tb{font-size:18px;padding:9px 30px;min-width:200px}#chaps{grid-template-columns:repeat(6,1fr)}.chap span{font-size:13px}}
+</style>
+<script type="importmap">{"imports":{"three":"./lib/three/three.module.min.js","three/addons/":"./lib/three/addons/"}}</script>
+</head>
+<body>
+<div id="view"></div>
+<div id="obj" class="hud"><div id="objC"></div><div id="objT">載入中……</div><div id="dist"></div></div>
+<div id="arrow" class="hud"></div>
+<div id="hint" class="hud"></div>
+<div id="moveHint" class="hud"></div>
+<div id="bubble"></div>
+<div id="loc" class="hud"><div id="locT"></div><div id="locS"></div></div>
+<div id="item" class="hud"><div id="itemT"></div><div id="itemD"></div><div id="itemN"></div></div>
+<button id="bAct" class="btn">對話</button>
+<button id="bRun" class="btn">跑</button>
+<button id="bMenu" class="btn">☰</button>
+<div id="stick"><div id="knob"></div></div>
+<div id="title">
+  <h1>塊肉餘生錄</h1>
+  <div class="sub">DAVID COPPERFIELD ・ 3D</div>
+  <button class="tb" id="tCont">繼續旅程</button>
+  <button class="tb" id="tNew">開始新的人生</button>
+  <button class="tb" onclick="location.href='../index.html'">2D 繪本版</button>
+  <div class="note">改編自查爾斯・狄更斯 1850 年原著　｜　電腦：WASD 移動、滑鼠拖曳轉視角、E 互動、Shift 奔跑　｜　手機：左邊搖桿移動、右邊滑動轉視角</div>
+</div>
+<div id="menu">
+  <div id="memo"></div>
+  <div id="chaps"></div>
+  <div class="row"><button class="tb" id="mClose">繼續</button><button class="tb" id="mSave">存檔</button><button class="tb" id="mTitle">回到標題</button></div>
+</div>
+<div id="rotate"><div style="font-size:60px">⟲</div>請把手機轉成橫向</div>
+<iframe id="story" src="../index.html?embed=1" title="劇情"></iframe>
+<div id="fade"></div>
+<script src="../characters.js"></script>
+<script src="../story.js"></script>
+<script type="module" src="js/main.js"></script>
+<script>
+  document.getElementById("moveHint").textContent = matchMedia("(pointer:coarse)").matches ? "左邊拖曳移動・右邊滑動看四周" : "WASD 移動・拖曳滑鼠轉視角・Shift 奔跑";
+</script>
+</body>
+</html>
