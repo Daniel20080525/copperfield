@@ -210,7 +210,7 @@
   function advance() {
     if (inChoice) return;
     if (typing) { typing.finish(); return; }
-    if (waitingClick) { const r = waitingClick; waitingClick = null; r(); }
+    if (waitingClick) { const r = waitingClick; waitingClick = null; hush(); r(); }
   }
   $("box").addEventListener("click", advance);
   $("stage").addEventListener("click", (e) => { if (e.target.id === "tint" || e.target.id === "chars" || e.target.id === "flash" || e.target.id === "rain") advance(); });
@@ -219,6 +219,56 @@
     if (e.key === "Control") { S.skip = true; $("bSkip").classList.add("on"); }
   });
   document.addEventListener("keyup", (e) => { if (e.key === "Control") { S.skip = false; $("bSkip").classList.remove("on"); } });
+
+  // ---- 角色配音（用裝置內建的中文語音，每個角色不同音高、語速）
+  const VOICE = (() => {
+    const kid = ["david_child", "emily_child", "agnes_child", "boy"];
+    const old = ["betsey", "gummidge", "mrsheep", "aunts", "mrssteerforth", "peggotty"];
+    const fem = ["clara", "agnes", "dora", "emily", "rosa", "martha", "annie", "mrsmicawber", "jane"];
+    const v = {};
+    kid.forEach((k) => v[k] = { f: true, p: 1.55, r: 1.05 });
+    old.forEach((k) => v[k] = { f: true, p: 1.0, r: .95 });
+    fem.forEach((k) => v[k] = { f: true, p: 1.25, r: 1.0 });
+    Object.assign(v, {
+      david_teen: { f: false, p: 1.2, r: 1.05 }, david: { f: false, p: 1.0, r: 1.0 }, steerforth: { f: false, p: 1.05, r: 1.05 },
+      traddles: { f: false, p: 1.15, r: 1.1 }, micawber: { f: false, p: .85, r: .95 }, murdstone: { f: false, p: .65, r: .85 },
+      creakle: { f: false, p: .6, r: .85 }, uriah: { f: false, p: .9, r: .8 }, danpeg: { f: false, p: .75, r: .9 },
+      ham: { f: false, p: .9, r: .95 }, barkis: { f: false, p: .7, r: .85 }, dick: { f: false, p: 1.1, r: 1.0 },
+      wickfield: { f: false, p: .8, r: .85 }, strong: { f: false, p: .85, r: .85 }, spenlow: { f: false, p: .85, r: .95 },
+      mell: { f: false, p: .9, r: .9 }, littimer: { f: false, p: .8, r: .85 }, man: { f: false, p: .8, r: .95 }
+    });
+    return v;
+  })();
+  let voiceOn = (() => { try { return localStorage.getItem("cf_voice") !== "0"; } catch (e) { return true; } })();
+  let zhVoices = null;
+  function pickVoices() {
+    if (!window.speechSynthesis) return null;
+    const all = speechSynthesis.getVoices().filter((v) => /zh|cmn|Chinese/i.test(v.lang + v.name));
+    if (!all.length) return null;
+    const tw = all.filter((v) => /TW|HK|Hant/i.test(v.lang + v.name));
+    const pool = tw.length ? tw : all;
+    const male = pool.find((v) => /Zhiwei|Yunjhe|Kangkang|Yunxi|male|男/i.test(v.name) && !/female/i.test(v.name));
+    const fem = pool.find((v) => /Hanhan|Yating|HsiaoChen|HsiaoYu|Huihui|Xiaoxiao|female|女/i.test(v.name)) || pool[0];
+    return { m: male || fem, f: fem };
+  }
+  if (window.speechSynthesis) speechSynthesis.onvoiceschanged = () => { zhVoices = pickVoices(); };
+  function speak(id, text) {
+    if (!voiceOn || S.skip || !window.speechSynthesis) return;
+    try {
+      speechSynthesis.cancel();
+      if (!zhVoices) zhVoices = pickVoices();
+      const u = new SpeechSynthesisUtterance(text.replace(/[（(][^）)]*[）)]/g, ""));
+      const cfg = id ? (VOICE[id] || { f: false, p: 1, r: 1 }) : { f: true, p: .95, r: 1.0 };
+      if (zhVoices) u.voice = cfg.f ? zhVoices.f : zhVoices.m;
+      u.lang = (u.voice && u.voice.lang) || "zh-TW";
+      // 只有一個語音的裝置：用音高把男女分開
+      const same = !zhVoices || zhVoices.f === zhVoices.m;
+      u.pitch = Math.max(0, Math.min(2, cfg.p * (same && !cfg.f ? .8 : 1)));
+      u.rate = cfg.r; u.volume = .95;
+      speechSynthesis.speak(u);
+    } catch (e) {}
+  }
+  function hush() { try { window.speechSynthesis && speechSynthesis.cancel(); } catch (e) {} }
 
   async function say(id, text, expr) {
     const box = $("box"), nm = $("name");
@@ -229,6 +279,7 @@
       focusSpeaker(id);
     } else { box.classList.add("narr"); nm.style.display = "none"; focusSpeaker(null); }
     S.log.push({ who: id ? (CHARS[id] || {}).name : "", text }); if (S.log.length > 300) S.log.shift();
+    speak(id, text);
     await typeText(text); await waitClick();
   }
   function choose(options) {
@@ -426,6 +477,8 @@
   $("bAuto").onclick = stop(() => { S.auto = !S.auto; $("bAuto").classList.toggle("on", S.auto); if (S.auto && waitingClick && !typing) advance(); });
   $("bSkip").onclick = stop(() => { S.skip = !S.skip; $("bSkip").classList.toggle("on", S.skip); if (S.skip) advance(); });
   $("bLog").onclick = stop(openLog);
+  const vBtn = $("bVoice"); if (vBtn) { vBtn.classList.toggle("on", voiceOn);
+    vBtn.onclick = stop(() => { voiceOn = !voiceOn; vBtn.classList.toggle("on", voiceOn); try { localStorage.setItem("cf_voice", voiceOn ? "1" : "0"); } catch (e) {} if (!voiceOn) hush(); }); }
   $("bDiary").onclick = stop(openDiary);
   $("bSave").onclick = stop(manualSave);
   $("bTitle").onclick = stop(() => { manualSave(); location.reload(); });

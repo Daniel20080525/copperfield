@@ -211,5 +211,110 @@ window.MINI = (function () {
     close(); return { score: pulls };
   }
 
-  return { bottles, dover, donkey, shorthand, rope };
+
+  // ------------------------------------------------ 挑戰：躲過克里克爾校長的藤條
+  async function salem(api) {
+    if (api.skip) return { score: 0 };
+    setup(api);
+    await card("偷偷溜回座位", "你被罰站在教室後面。趁克里克爾校長轉身寫黑板的時候，按住畫面往前走，回到你的座位。<br>他一轉回來就要立刻放手！被看到一次就要重來。<br>（越接近座位，他轉身越快）");
+    const hud = el("hud", ""); const msg = el("msg", ""); msg.style.opacity = 0;
+    let hold = false, x = 120, look = false, timer = 1.6, warn = 0, caught = 0, t = 0, win = false, grace = 0;
+    const dn = (e) => { e.preventDefault(); hold = true; }, up = () => { hold = false; };
+    cv.addEventListener("pointerdown", dn); window.addEventListener("pointerup", up);
+    const say = (s) => { msg.textContent = s; msg.style.opacity = 1; clearTimeout(say.h); say.h = setTimeout(() => msg.style.opacity = 0, 1400); };
+    await loop((dt) => {
+      t += dt; timer -= dt; grace -= dt;
+      const hard = Math.min(1, (x - 120) / 900);
+      if (timer <= 0) {
+        if (!look && warn <= 0) { warn = .45 - hard * .2; }
+        else if (!look) { look = true; timer = .9 + Math.random() * 1.1; warn = 0; }
+        else { look = false; timer = 1.1 + Math.random() * (1.8 - hard) ; }
+      }
+      if (warn > 0) { warn -= dt; if (warn <= 0) timer = 0; }
+      if (hold && !look) x += 210 * dt;
+      if (hold && look && grace <= 0) { caught++; x = 120; grace = .8; api.sfx("thunder"); say(["「站住！你這個咬人的小東西！」", "「我看見你了！」", "「回去罰站！」"][caught % 3]); }
+      drawBg("salem_room", .35);
+      g.save(); g.translate(1040, 470);
+      g.fillStyle = look ? "#7a2020" : "#3a2c22"; g.beginPath(); g.ellipse(0, -40, 60, 110, 0, 0, 7); g.fill();
+      g.fillStyle = "#e8c8a8"; g.beginPath(); g.arc(0, -170, 42, 0, 7); g.fill();
+      if (look) { g.fillStyle = "#000"; g.beginPath(); g.arc(-14, -175, 5, 0, 7); g.arc(14, -175, 5, 0, 7); g.fill(); }
+      else { g.fillStyle = "#5a4030"; g.beginPath(); g.arc(0, -178, 44, Math.PI, 0); g.fill(); }
+      g.restore();
+      if (warn > 0) { g.fillStyle = "rgba(255,220,120,.9)"; g.font = "bold 46px serif"; g.fillText("咳……", 980, 250); }
+      g.fillStyle = "#6b4a2b"; g.fillRect(1120 - 40, 560, 120, 30); g.fillStyle = "#efe2c0"; g.font = "22px serif"; g.fillText("你的座位", 1095, 610);
+      g.save(); g.translate(x, 600); g.fillStyle = "#24324a"; g.fillRect(-18, -90, 36, 90); g.fillStyle = "#f0d2b4"; g.beginPath(); g.arc(0, -108, 18, 0, 7); g.fill();
+      g.fillStyle = "#efe2c0"; g.fillRect(-26, -78, 52, 22); g.fillStyle = "#3a2a1a"; g.font = "13px serif"; g.fillText("會咬人", -20, -62); g.restore();
+      hud.textContent = `被抓到：${caught} 次　　${look ? "他在看！不要動！" : hold ? "快走……" : "按住畫面前進"}`;
+      if (x >= 1080) { win = true; return false; }
+      if (t > 75) return false;
+    });
+    cv.removeEventListener("pointerdown", dn); window.removeEventListener("pointerup", up);
+    await card(win ? "成功溜回座位" : "下課鐘響了", win ? (caught ? `被抓到 ${caught} 次，終於坐回位子上。<br>特拉德爾在桌子底下偷偷對你比了個大拇指。` : "一次都沒被發現！<br>特拉德爾在桌子底下偷偷對你比了個大拇指。") : "你始終沒能回到座位。<br>可是下課鐘救了你一次。", "點一下繼續");
+    close(); return { score: win ? Math.max(1, 5 - caught) : 0 };
+  }
+
+  // ------------------------------------------------ 挑戰：迪克先生的風箏
+  async function kite(api) {
+    if (api.skip) return { score: 0 };
+    setup(api);
+    await card("幫迪克先生放風箏", "按住畫面讓風箏往上飛，放開會往下掉。<br>躲開樹枝和海鷗，接住風裡飄來的「陳情書」紙頁。<br>迪克先生說：風會把他腦子裡亂七八糟的念頭，全部帶走。");
+    const hud = el("hud", ""); let hold = false, y = 360, vy = 0, t = 0, got = 0, hits = 0, inv = 0; const obs = [], pages = [];
+    const dn = (e) => { e.preventDefault(); hold = true; }, up = () => { hold = false; };
+    cv.addEventListener("pointerdown", dn); window.addEventListener("pointerup", up);
+    let spawn = 0, ps = 1;
+    await loop((dt) => {
+      t += dt; spawn -= dt; ps -= dt; inv -= dt;
+      vy += (hold ? -900 : 650) * dt; vy *= .96; y = Math.max(60, Math.min(640, y + vy * dt));
+      const sp = 260 + t * 6;
+      if (spawn <= 0) { const top = Math.random() < .5; obs.push({ x: W + 60, y: top ? 60 + Math.random() * 200 : 420 + Math.random() * 220, r: 34 + Math.random() * 20, bird: top }); spawn = Math.max(.55, 1.4 - t * .02); }
+      if (ps <= 0) { pages.push({ x: W + 30, y: 120 + Math.random() * 460 }); ps = 1.6 + Math.random(); }
+      drawBg("dover", .1);
+      for (const o of obs) o.x -= sp * dt; for (const p of pages) p.x -= sp * .8 * dt;
+      g.strokeStyle = "rgba(255,255,255,.7)"; g.lineWidth = 2; g.beginPath(); g.moveTo(80, 700); g.quadraticCurveTo(200, y + 200, 300, y + 30); g.stroke();
+      g.save(); g.translate(300, y); g.rotate(Math.sin(t * 3) * .1 + vy * .0004);
+      g.fillStyle = inv > 0 && Math.floor(t * 12) % 2 ? "rgba(255,255,255,.4)" : "#f4ecd8"; g.beginPath(); g.moveTo(0, -46); g.lineTo(34, 0); g.lineTo(0, 46); g.lineTo(-34, 0); g.closePath(); g.fill();
+      g.strokeStyle = "#5a4030"; g.stroke(); g.fillStyle = "#5a4030"; g.font = "12px serif"; g.fillText("陳情書", -18, 4); g.restore();
+      for (const o of obs) { g.fillStyle = o.bird ? "#e8e8e8" : "#2f5a2a"; g.beginPath(); if (o.bird) { g.moveTo(o.x - 30, o.y); g.quadraticCurveTo(o.x - 12, o.y - 22, o.x, o.y); g.quadraticCurveTo(o.x + 12, o.y - 22, o.x + 30, o.y); g.lineWidth = 6; g.strokeStyle = "#ddd"; g.stroke(); } else { g.arc(o.x, o.y, o.r, 0, 7); g.fill(); } }
+      for (const p of pages) { g.fillStyle = "#fff8e0"; g.fillRect(p.x - 14, p.y - 18, 28, 36); g.fillStyle = "#8a7050"; g.fillRect(p.x - 9, p.y - 8, 18, 2); g.fillRect(p.x - 9, p.y, 18, 2); }
+      for (let i = obs.length - 1; i >= 0; i--) { const o = obs[i]; if (Math.hypot(o.x - 300, o.y - y) < o.r + 26 && inv <= 0) { hits++; inv = 1.2; api.sfx("thunder"); } if (o.x < -80) obs.splice(i, 1); }
+      for (let i = pages.length - 1; i >= 0; i--) { const p = pages[i]; if (Math.hypot(p.x - 300, p.y - y) < 46) { got++; pages.splice(i, 1); api.sfx("door"); } else if (p.x < -40) pages.splice(i, 1); }
+      hud.textContent = `接到的紙頁：${got}　撞到：${hits} / 5　剩下 ${Math.max(0, Math.ceil(50 - t))} 秒`;
+      return t < 50 && hits < 5;
+    });
+    cv.removeEventListener("pointerdown", dn); window.removeEventListener("pointerup", up);
+    await card(hits < 5 ? "風箏飛得好高" : "風箏掉下來了", hits < 5 ? `你接住了 ${got} 張紙頁。<br>迪克先生拍著手說：「看哪，特洛伍德！它飛得比教堂的尖塔還高！」` : "迪克先生把風箏撿回來，拍拍上面的草。<br>「沒關係，風明天還會來的。」", "點一下繼續");
+    close(); return { score: got };
+  }
+
+  // ------------------------------------------------ 挑戰：查出烏利亞的假帳
+  async function ledger(api) {
+    if (api.skip) return { score: 0 };
+    setup(api);
+    await card("查帳", "米考伯先生偷偷抄出了事務所的帳目。<br>每一行都是「收入 ＋ 收入 ＝ 合計」，其中有幾行的合計被烏利亞動了手腳。<br>在 60 秒內找出所有算錯的行！點錯會扣時間。");
+    const hud = el("hud", ""); const msg = el("msg", ""); msg.style.opacity = 0;
+    const rows = []; const bad = new Set();
+    while (bad.size < 6) bad.add(Math.floor(Math.random() * 16));
+    for (let i = 0; i < 16; i++) { const a = 12 + Math.floor(Math.random() * 88), b = 12 + Math.floor(Math.random() * 88); let c = a + b; if (bad.has(i)) c += [-10, 10, -9, 9, 1, -1, 100][Math.floor(Math.random() * 7)]; rows.push({ a, b, c, bad: bad.has(i), found: false, wrong: 0 }); }
+    let t = 60, found = 0;
+    const onClick = (e) => { const p = clickPos(e); const col = p.x < 640 ? 0 : 1; const i = Math.floor((p.y - 120) / 66); if (i < 0 || i > 7) return; const r = rows[col * 8 + i]; if (!r || r.found) return;
+      if (r.bad) { r.found = true; found++; api.sfx("door"); } else { r.wrong = 1; t -= 4; msg.textContent = "這一行是對的……（扣 4 秒）"; msg.style.opacity = 1; setTimeout(() => msg.style.opacity = 0, 1000); } };
+    cv.addEventListener("click", onClick);
+    await loop((dt) => {
+      t -= dt;
+      g.fillStyle = "#e9dcbc"; g.fillRect(0, 0, W, H); g.fillStyle = "#5a3a1a"; g.font = "bold 30px serif"; g.fillText("威克菲爾與希普事務所　收支帳簿", 380, 70);
+      g.font = "30px serif";
+      rows.forEach((r, k) => { const col = Math.floor(k / 8), i = k % 8; const x = 60 + col * 640, y = 120 + i * 66;
+        g.fillStyle = r.found ? "rgba(200,40,40,.25)" : r.wrong > 0 ? "rgba(120,120,120,.2)" : (i % 2 ? "rgba(0,0,0,.04)" : "rgba(0,0,0,.08)"); g.fillRect(x - 10, y, 580, 60);
+        g.fillStyle = "#2a1a0a"; g.fillText(`£${r.a}　＋　£${r.b}　＝　£${r.c}`, x + 20, y + 42);
+        if (r.found) { g.strokeStyle = "#b02020"; g.lineWidth = 4; g.beginPath(); g.ellipse(x + 470, y + 30, 70, 26, 0, 0, 7); g.stroke(); }
+        if (r.wrong > 0) r.wrong -= dt; });
+      hud.textContent = `找到假帳：${found} / 6　剩下 ${Math.max(0, Math.ceil(t))} 秒`;
+      return t > 0 && found < 6;
+    });
+    cv.removeEventListener("click", onClick);
+    await card(found === 6 ? "證據齊全了！" : "時間到", found === 6 ? "六筆假帳全部被你圈出來了。<br>米考伯先生激動得眼眶發紅：「有了這些，那個惡棍再也跑不掉了！」" : `你找到了 ${found} 筆假帳。<br>米考伯先生說：「夠了，剩下的交給我和特拉德爾先生！」`, "點一下繼續");
+    close(); return { score: found };
+  }
+
+  return { bottles, dover, donkey, shorthand, rope, salem, kite, ledger };
 })();
