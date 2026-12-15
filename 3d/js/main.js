@@ -33,8 +33,13 @@ const skyDome = new THREE.Mesh(new THREE.SphereGeometry(300, 24, 12), new THREE.
   vertexShader: "varying vec3 p; void main(){ p=normalize(position); gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }",
   fragmentShader: "uniform vec3 top; uniform vec3 bot; varying vec3 p; void main(){ float h=clamp(p.y*1.6,0.,1.); gl_FragColor=vec4(mix(bot,top,pow(h,.7)),1.); }" }));
 skyDome.renderOrder = -1; scene.add(skyDome);
-function resize() { const w = innerWidth, h = innerHeight; renderer.setSize(w, h); camera.aspect = w / h; camera.updateProjectionMatrix(); }
-addEventListener("resize", resize); resize();
+// 手機轉向時，iPhone 的 innerWidth 會晚一點才更新：多種事件都聽，主迴圈裡也再檢查
+let lastW = 0, lastH = 0;
+function viewSize() { const vv = window.visualViewport; return [Math.round(vv ? vv.width : innerWidth), Math.round(vv ? vv.height : innerHeight)]; }
+function resize() { const [w, h] = viewSize(); if (w === lastW && h === lastH) return; lastW = w; lastH = h; renderer.setSize(w, h); camera.aspect = w / h; camera.updateProjectionMatrix(); }
+addEventListener("resize", resize); addEventListener("orientationchange", () => { [100, 300, 700].forEach((t) => setTimeout(resize, t)); });
+window.visualViewport?.addEventListener("resize", resize); document.addEventListener("fullscreenchange", () => setTimeout(resize, 200));
+resize();
 
 // ---------- 時間與天氣
 const SKY = {
@@ -346,6 +351,7 @@ const ray = new THREE.Raycaster(); const tmpV = new THREE.Vector3(), headV = new
 function tick() {
   requestAnimationFrame(tick);
   const dt = Math.min(clock.getDelta(), .05); T += dt;
+  if ((T * 10 | 0) % 5 === 0) resize();
   if (!world || !hero) { renderer.render(scene, camera); return; }
   // 移動
   let ix = 0, iz = 0;
