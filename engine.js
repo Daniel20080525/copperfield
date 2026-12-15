@@ -239,7 +239,7 @@
     });
     return v;
   })();
-  let voiceOn = (() => { try { return localStorage.getItem("cf_voice") !== "0"; } catch (e) { return true; } })();
+  let voiceOn = false; // 配音已關閉：只保留背景音樂
   let zhVoices = null;
   function pickVoices() {
     if (!window.speechSynthesis) return null;
