@@ -495,7 +495,7 @@ export const MAPS = {
       // 豎琴
       const harp = new THREE.Group(); harp.add(box(.08, 1.6, .08, mat("brass"), 0, .8, 0)); harp.add(box(.7, .08, .08, mat("brass"), .35, 1.6, 0)); const arc = new THREE.Mesh(new THREE.TorusGeometry(.6, .04, 6, 14, Math.PI / 2), mat("brass")); arc.position.set(0, .9, 0); harp.add(arc); harp.position.set(6, 0, -7); W.add(harp); W.block(5.7, -7.3, 6.7, -6.7);
       K.memento(W, "hg_harp", 6, -7, 1.3, "蘿莎說話的方式", "蘿莎・達特爾從不直接說出自己的想法，總是用問句暗示別人：「真的是這樣嗎？我只是想知道而已。」大衛覺得，她的每一句話都像在磨刀。");
-      K.memento(W, "hg_portrait", 1.5, -14.8, 1.6, "李提摩的下場", "斯提福茲的僕人李提摩永遠一臉「體面」，大衛一見到他就覺得自己像個不懂事的小孩。多年後，大衛在模範監獄裡又看到了他——他因為偷了主人的錢被抓，還在假裝自己是個模範犯人。");
+      K.memento(W, "hg_portrait", 1.5, -14.8, 1.6, "狄更斯的小女兒", "寫完這本書那年，狄更斯的小女兒出生了，他替她取名叫「朵拉」。可惜她只活了八個月，就葬在離這裡不遠的海格特墓園。書裡那個天真的朵拉，和現實裡的小朵拉，都沒能長大。");
       // 花園
       for (const [x, z] of [[-8, 4], [8, 4], [-8, 10], [8, 10]]) K.flowerBed(W, x, z, 4, 1.4, [0xd04a6a, 0xf0f0f0, 0x9a5ad0]);
       K.tree(W, -16, -2, 1.5); K.tree(W, 16, -4, 1.6); K.tree(W, -18, 14, 1.3); K.tree(W, 18, 14, 1.2); bench(W, 12, 8, -Math.PI / 2);
