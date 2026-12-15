@@ -176,6 +176,7 @@ export function ground(W, w, d, texName, x = 0, z = 0, y = 0) {
   const ts = TILE[texName] || 4;
   const g = uvScale(new THREE.PlaneGeometry(w, d), w / ts, d / ts);
   const m = new THREE.Mesh(g, mat(texName)); m.rotation.x = -Math.PI / 2; m.position.set(x, y, z); m.receiveShadow = true;
+  m.userData.ground = texName; Object.assign(m.userData, { w, d, x, z, y });
   W.add(m); return m;
 }
 // 一面牆（可留門洞/窗洞），沿 x 或 z 軸
@@ -277,7 +278,7 @@ export function house(W, o) {
   const tg = new THREE.ExtrudeGeometry(tri, { depth: .2, bevelEnabled: false });
   for (const sx of [-1, 1]) { const tm = new THREE.Mesh(tg, m); tm.rotation.y = Math.PI / 2; tm.position.set(sx * w / 2 - (sx > 0 ? .2 : 0) + (sx < 0 ? 0 : 0), H, 0); tm.castShadow = true; roof.add(tm); }
   // 煙囪
-  if (o.chimney !== false) { const ch = box(.7, roofH + 1.6, .7, mat("brick"), w / 2 - .8, H + roofH / 2 + .6, 0); roof.add(ch); }
+  if (o.chimney !== false) { const ch = box(.7, roofH + 1.6, .7, mat("brick"), w / 2 - .8, H + roofH / 2 + .6, 0); roof.add(ch); ch.userData.chimney = (roofH + 1.6) / 2; }
   }
   // 進屋判定框（世界座標）
   const toWorld = (px, pz) => { const v = new THREE.Vector3(px, 0, pz).applyAxisAngle(new THREE.Vector3(0, 1, 0), rot); return [v.x + x, v.z + z]; };

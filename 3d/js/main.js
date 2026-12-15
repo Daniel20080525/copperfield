@@ -2,6 +2,7 @@
 import * as THREE from "three";
 import { World, mat, windowGlow } from "./kit.js";
 import { Person } from "./people.js";
+import { makeSky, skyWeather, makeDistance, scatterGrass, addSmoke, spawnWalkers, makeBirds } from "./scenery.js";
 import { BEATS, heroFor, MAP_NAMES } from "./beats.js";
 import { MAPS } from "./maps.js";
 import { ITEMS, QUESTS } from "./items.js";
@@ -27,12 +28,10 @@ Object.assign(sun.shadow.camera, { left: -28, right: 28, top: 28, bottom: -28, n
 sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.03;
 scene.add(sun); scene.add(sun.target);
 scene.fog = new THREE.Fog(0xcfd8e0, 40, 160);
-// 漸層天空
-const skyU = { top: { value: new THREE.Color(0x6a9ac8) }, bot: { value: new THREE.Color(0xdde6ea) } };
-const skyDome = new THREE.Mesh(new THREE.SphereGeometry(300, 24, 12), new THREE.ShaderMaterial({ uniforms: skyU, side: THREE.BackSide, depthWrite: false, fog: false,
-  vertexShader: "varying vec3 p; void main(){ p=normalize(position); gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }",
-  fragmentShader: "uniform vec3 top; uniform vec3 bot; varying vec3 p; void main(){ float h=clamp(p.y*1.6,0.,1.); gl_FragColor=vec4(mix(bot,top,pow(h,.7)),1.); }" }));
-skyDome.renderOrder = -1; scene.add(skyDome);
+// 天空（雲、太陽光暈、星星）＋遠山樹林＋飛鳥
+const sky = makeSky(scene);
+const distance = makeDistance(scene);
+const birds = makeBirds(scene);
 // 手機轉向時，iPhone 的 innerWidth 會晚一點才更新：多種事件都聽，主迴圈裡也再檢查
 let lastW = 0, lastH = 0;
 function viewSize() { const vv = window.visualViewport; return [Math.round(vv ? vv.width : innerWidth), Math.round(vv ? vv.height : innerHeight)]; }
@@ -43,18 +42,19 @@ resize();
 
 // ---------- 時間與天氣
 const SKY = {
-  day: { sky: 0xa9c4d8, fog: 0xc9d6de, sun: 0xfff0d8, si: 2.4, hemi: 1.1, el: 0.9, exp: 1.05, lamps: false },
+  day: { sky: 0x7fb0dc, fog: 0xc8d8e2, sun: 0xfff2dc, si: 2.7, hemi: 1.15, el: 0.9, exp: 1.05, lamps: false },
   dusk: { sky: 0xd99a6a, fog: 0xc08a6a, sun: 0xffa060, si: 1.6, hemi: 0.7, el: 0.25, exp: 1.0, lamps: true },
   night: { sky: 0x101826, fog: 0x141c28, sun: 0x8aa0d0, si: 0.35, hemi: 0.25, el: 0.7, exp: 1.25, lamps: true },
 };
 let weather = "clear", rainPts = null, flashT = 0, nextBolt = 5;
 function setTime(time = "day", w = "clear") {
   const s = SKY[time] || SKY.day; weather = w;
-  let sky = new THREE.Color(s.sky), fog = new THREE.Color(s.fog), si = s.si;
-  if (w === "rain" || w === "storm" || w === "fog") { sky.lerp(new THREE.Color(0x6a7078), .6); fog.lerp(new THREE.Color(0x707880), .6); si *= w === "fog" ? .45 : .35; }
-  if (w === "snow") { sky.lerp(new THREE.Color(0xc8d0dc), .4); fog.lerp(new THREE.Color(0xdde4ec), .5); }
-  scene.background = sky; scene.fog.color = fog;
-  skyU.bot.value.copy(fog); skyU.top.value.copy(sky).multiplyScalar(time === "night" ? .5 : .78);
+  let skyC = new THREE.Color(s.sky), fog = new THREE.Color(s.fog), si = s.si;
+  if (w === "rain" || w === "storm" || w === "fog") { skyC.lerp(new THREE.Color(0x6a7078), .6); fog.lerp(new THREE.Color(0x707880), .6); si *= w === "fog" ? .45 : .35; }
+  if (w === "snow") { skyC.lerp(new THREE.Color(0xc8d0dc), .4); fog.lerp(new THREE.Color(0xdde4ec), .5); }
+  scene.background = skyC; scene.fog.color = fog;
+  skyWeather(sky, time, w, skyC.clone().multiplyScalar(time === "night" ? .5 : .72), fog, new THREE.Color(s.sun));
+  birds.visible = time === "day" && w === "clear";
   scene.fog.near = w === "fog" ? 4 : w === "storm" ? 8 : w === "rain" ? 20 : 40;
   scene.fog.far = w === "fog" ? 45 : w === "storm" ? 70 : w === "rain" ? 110 : 170;
   sun.color.set(s.sun); sun.intensity = si; hemi.intensity = s.hemi * (w === "clear" ? 1 : .8);
@@ -121,6 +121,15 @@ async function loadMap(id) {
   def.build(world);
   // 白天也要讓路燈有開關資訊
   world.root.traverse((o) => { if (o.isPointLight && o.parent && o.position.y > 3) o.userData.lamp = true; });
+  // 畫面升級：草叢野花、炊煙、路人、遠景
+  try {
+    scatterGrass(world);
+    const chs = []; world.root.traverse((o) => { if (o.userData && o.userData.chimney) chs.push(o); });
+    for (const c of chs) addSmoke(world, c.parent, c.position.x, c.position.y + c.userData.chimney, c.position.z);
+    spawnWalkers(world, id, blockedAt);
+    distance.visible = !["yarmouth", "dock"].includes(id);
+    distance.userData.town.visible = ["londonst", "warehouse", "canterbury", "davidhome", "spenlow"].includes(id);
+  } catch (e) { console.warn("scenery", e); }
   if (hero) world.root.add(hero.root);
 }
 function spawnAt(spotName) {
@@ -389,7 +398,7 @@ function tick() {
   camera.lookAt(headV.x, headV.y + .1, headV.z);
   // 太陽跟著玩家（陰影範圍）
   const el = sun.userData.el ?? .9;
-  skyDome.position.set(player.x, 0, player.z);
+
   sun.position.set(player.x + 25 * Math.cos(el) * .7, 30 * Math.sin(el) + 8, player.z + 25 * Math.cos(el) * .7); sun.target.position.set(player.x, 0, player.z);
   // 天氣粒子
   if (rainPts) {
@@ -401,6 +410,9 @@ function tick() {
   if (weather === "storm") { nextBolt -= dt; if (nextBolt < 0) { flashT = .35; nextBolt = 4 + Math.random() * 7; setTimeout(() => ambient.thunder(), 400 + Math.random() * 900); } }
   if (flashT > 0) { flashT -= dt; hemi.intensity = 3 * flashT / .35 + .3; } else if (weather === "storm") hemi.intensity = .3;
   for (const f of world.updaters) f(T, dt, player);
+  sky.u.time.value = T; sky.u.sunDir.value.copy(sun.position).sub(sun.target.position).normalize();
+  sky.dome.position.copy(camera.position); distance.position.set(camera.position.x, 0, camera.position.z);
+  if (birds.visible) birds.userData.tick(T, dt);
   // 目標標記
   const b = BEATS[beatIdx];
   document.body.classList.toggle("ui-off", paused || inStory);

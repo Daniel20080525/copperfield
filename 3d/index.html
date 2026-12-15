@@ -12,7 +12,7 @@
 <style>
   html,body{margin:0;height:100%;overflow:hidden;background:#000;font-family:"Noto Serif TC","Songti TC","PMingLiU",serif;color:#f5e6c0;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
   #view{position:fixed;inset:0;touch-action:none}
-  #view canvas{display:block;width:100vw!important;height:100vh!important;height:100dvh!important}
+  @media (pointer:fine){#view canvas{filter:saturate(1.12) contrast(1.06)}} #view canvas{display:block;width:100vw!important;height:100vh!important;height:100dvh!important}
   .hud{position:fixed;pointer-events:none;z-index:5}
   #obj{left:max(16px,env(safe-area-inset-left));top:14px;max-width:46vw;background:linear-gradient(90deg,rgba(20,14,8,.78),rgba(20,14,8,0));padding:10px 40px 10px 14px;border-left:3px solid #d8b46a}
   #objC{font-size:13px;color:#d8b46a;letter-spacing:.1em}
@@ -121,5 +121,6 @@
 <script>
   document.getElementById("moveHint").textContent = matchMedia("(pointer:coarse)").matches ? "左邊拖曳移動（推到底就會跑）・右邊滑動看四周" : "WASD 移動・拖曳滑鼠轉視角・Shift 奔跑・B 收藏冊";
 </script>
+<div id="vignette" style="position:fixed;inset:0;pointer-events:none;z-index:1;background:radial-gradient(ellipse at center,rgba(0,0,0,0) 55%,rgba(20,10,0,.38) 100%)"></div>
 </body>
 </html>
