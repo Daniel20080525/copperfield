@@ -176,7 +176,15 @@ export class Person {
       this.cur = null; this.play("idle");
     }
   }
-  play(k) { if (!this.acts) return; const a = this.acts[k] || this.acts.idle || Object.values(this.acts)[0]; if (a === this.cur) return; if (this.cur) this.cur.fadeOut(.25); a.reset().fadeIn(.25).play(); this.cur = a; }
+  play(k) {
+    if (!this.acts) return;
+    let a = this.acts[k], still = false;
+    if (!a && k === "idle") { a = this.acts.walk || Object.values(this.acts)[0]; still = true; } // 沒有待機動作：停在走路第一格
+    if (!a) a = this.acts.idle || Object.values(this.acts)[0];
+    if (a === this.cur && this.still === still) return;
+    if (this.cur && this.cur !== a) this.cur.fadeOut(.25);
+    a.reset(); a.setEffectiveTimeScale(still ? 0 : 1); a.fadeIn(.25).play(); this.cur = a; this.still = still;
+  }
   update(dt, t) {
     if (this.mixer) { this.play(this.speed > 3.2 ? "run" : this.speed > .2 ? "walk" : this.talking > 0 ? "talk" : "idle"); this.mixer.update(dt); }
     else if (this.rig) {
