@@ -168,7 +168,7 @@ export class Person {
     const name = this.ap.model || this.id;
     const gl = await tryGLB(name); if (!gl) return;
     const sc = skClone(gl.scene); sc.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
-    const b = new THREE.Box3().setFromObject(sc); const s = this.ap.h / (b.max.y - b.min.y); sc.scale.setScalar(s); sc.position.y = -b.min.y * s;
+    const b = new THREE.Box3().setFromObject(sc); const s = this.ap.h / (b.max.y - b.min.y); sc.scale.setScalar(s); sc.position.y = -b.min.y * s; this.bs = s; this.phase = Math.random() * 6;
     this.root.remove(this.body); this.root.add(sc); this.body = sc; this.rig = null;
     if (gl.animations?.length) {
       this.mixer = new THREE.AnimationMixer(sc); this.acts = {};
@@ -179,14 +179,21 @@ export class Person {
   play(k) {
     if (!this.acts) return;
     let a = this.acts[k], still = false;
-    if (!a && k === "idle") { a = this.acts.walk || Object.values(this.acts)[0]; still = true; } // 沒有待機動作：停在走路第一格
+    // 待機：不用 Meshy 的待機動作（頭會一直左右擺），停在自然站姿，再加很輕的呼吸
+    if (k === "idle") { a = this.acts.idle || this.acts.walk || Object.values(this.acts)[0]; still = true; }
     if (!a) a = this.acts.idle || Object.values(this.acts)[0];
     if (a === this.cur && this.still === still) return;
     if (this.cur && this.cur !== a) this.cur.fadeOut(.25);
-    a.reset(); a.setEffectiveTimeScale(still ? 0 : 1); a.fadeIn(.25).play(); this.cur = a; this.still = still;
+    a.reset(); a.setEffectiveTimeScale(still ? 0 : k === "talk" ? .55 : 1); a.fadeIn(.25).play(); this.cur = a; this.still = still;
   }
   update(dt, t) {
-    if (this.mixer) { this.play(this.speed > 3.2 ? "run" : this.speed > .2 ? "walk" : this.talking > 0 ? "talk" : "idle"); this.mixer.update(dt); }
+    if (this.mixer) {
+      this.play(this.speed > 3.2 ? "run" : this.speed > .2 ? "walk" : this.talking > 0 ? "talk" : "idle"); this.mixer.update(dt);
+      if (this.bs) { // 呼吸：胸口微微起伏，幅度很小
+        const br = this.still ? Math.sin(t * 1.6 + this.phase) : 0;
+        this.body.scale.set(this.bs * (1 + br * .004), this.bs * (1 + br * .007), this.bs * (1 + br * .004));
+      }
+    }
     else if (this.rig) {
       this.phase += dt * (2 + this.speed * 2.2);
       const sw = Math.min(1, this.speed / 2) * .7;
