@@ -155,6 +155,22 @@ async function tryGLB(name) {
 
 // 角色物件
 const Q = new THREE.Quaternion(), EU = new THREE.Euler();
+const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _d = new THREE.Vector3(), _q1 = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _q3 = new THREE.Quaternion(), _sq = new THREE.Quaternion();
+// 讓骨頭（上臂/前臂）指向角色自身座標裡的某個方向：不靠猜骨頭的軸向，手就不會轉到背後或插進身體
+function aim(sc, bone, child, dir, k) {
+  if (!bone || !child) return;
+  sc.getWorldQuaternion(_sq); const inv = _q3.copy(_sq).invert();
+  bone.updateWorldMatrix(true, true);
+  bone.getWorldPosition(_a); child.getWorldPosition(_b);
+  _d.subVectors(_b, _a).applyQuaternion(inv).normalize();
+  _q1.setFromUnitVectors(_d, dir);                        // 角色座標裡要轉多少
+  bone.getWorldQuaternion(_q2); _q2.premultiply(inv);      // 骨頭在角色座標裡的方向
+  _q2.premultiply(_q1);                                    // 轉過去之後
+  bone.parent.getWorldQuaternion(Q); Q.premultiply(inv).invert();
+  _q2.premultiply(Q);                                      // 換回父骨頭座標
+  bone.quaternion.slerp(_q2, k);
+}
+const V = (x, y, z) => new THREE.Vector3(x, y, z).normalize();
 export class Person {
   constructor(id, label) {
     this.id = id; const ap = APPEAR[id] || APPEAR.villager; this.ap = ap;
@@ -174,7 +190,7 @@ export class Person {
     // 骨架：記住站姿（A 姿勢）的每根骨頭，之後用程式擺出自然站姿、說話手勢、情緒姿態
     this.rest = []; sc.traverse((o) => { if (o.isBone) this.rest.push([o, o.quaternion.clone()]); });
     this.bn = {};
-    for (const n of ["Spine1", "Spine2", "Neck", "Head", "LeftArm", "RightArm", "LeftForeArm", "RightForeArm"]) {
+    for (const n of ["Spine1", "Spine2", "Neck", "Head", "LeftArm", "RightArm", "LeftForeArm", "RightForeArm", "LeftHand", "RightHand"]) {
       const bo = sc.getObjectByName("mixamorig" + n) || sc.getObjectByName("mixamorig:" + n);
       if (bo) this.bn[n] = { b: bo, q: bo.quaternion.clone() };
     }
@@ -188,7 +204,7 @@ export class Person {
     if (!this.acts) return;
     // 站著／說話：停掉走路動畫，回到 A 姿勢，再由 pose() 擺成自然站姿
     if ((k === "idle" || k === "talk") && this.bn && this.bn.LeftArm) {
-      if (!this.posed) { this.mixer.stopAllAction(); for (const [bo, q] of this.rest) bo.quaternion.copy(q); this.cur = null; this.posed = true; }
+      if (!this.posed) { this.mixer.stopAllAction(); for (const [bo, q] of this.rest) bo.quaternion.copy(q); this.cur = null; this.posed = true; this.armInit = false; }
       return;
     }
     this.posed = false;
@@ -209,10 +225,19 @@ export class Person {
     set("Neck", e[0] * .4, 0, 0);
     const nod = talk ? Math.sin(t * 6.5 + ph) * .05 + Math.sin(t * 2.1) * .03 : Math.sin(t * .5 + ph) * .015;
     set("Head", e[0] * .6 + nod, talk ? Math.sin(t * 1.3 + ph) * .08 : Math.sin(t * .3 + ph) * .04, e[1] + (talk ? Math.sin(t * 1.7) * .03 : 0));
-    // 手臂：放下來；說話時右手會跟著抬起比劃，驚訝或害怕時雙手微張
-    const down = .78 - e[3];
-    set("LeftArm", down + br * .01, 0, 0);
-    set("RightArm", down - (talk ? .32 + Math.sin(t * 3.2 + ph) * .14 : 0), 0, 0);
+    // 手臂：用「指向」擺姿勢——上臂朝下略往外，前臂微彎朝前，不會穿進身體
+    const sc = this.body, ex = e[3], kk = Math.min(1, dt * 8);
+    for (const sd of [1, -1]) {
+      const L = sd > 0 ? "Left" : "Right"; const B = this.bn;
+      if (!B[L + "Arm"]) continue;
+      const side = Math.sign(B[L + "Arm"].b.getWorldPosition(_a).sub(sc.getWorldPosition(_b)).applyQuaternion(_q3.copy(sc.getWorldQuaternion(_sq)).invert()).x) || sd;
+      const gest = talk && sd < 0;
+      const up = gest ? V(side * .35, -.55 + Math.sin(t * 3.2 + ph) * .12, .55) : V(side * (.2 + ex * .5), -1 + ex * .3, .1 + br * .01);
+      const fo = gest ? V(side * .1, .15 + Math.sin(t * 2.3) * .1, 1) : V(side * (.12 + ex * .4), -1, .35 + ex * .4);
+      aim(sc, B[L + "Arm"].b, B[L + "ForeArm"]?.b, up, this.armInit ? kk : 1);
+      aim(sc, B[L + "ForeArm"]?.b, B[L + "Hand"]?.b, fo, this.armInit ? kk : 1);
+    }
+    this.armInit = true;
   }
   update(dt, t) {
     if (this.mixer) {

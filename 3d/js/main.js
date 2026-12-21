@@ -14,8 +14,8 @@ const store = { get(k) { try { return JSON.parse(localStorage.getItem(k)); } cat
 const isTouch = matchMedia("(pointer:coarse)").matches || "ontouchstart" in window;
 
 // ---------- 畫面
-const renderer = new THREE.WebGLRenderer({ antialias: !isTouch, powerPreference: "high-performance" });
-renderer.setPixelRatio(Math.min(devicePixelRatio, isTouch ? 1.25 : 1.75));
+const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
+renderer.setPixelRatio(Math.min(devicePixelRatio, isTouch ? 1.6 : 1.75));
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
 renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -24,8 +24,8 @@ const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(60, 1, 0.1, 400);
 const hemi = new THREE.HemisphereLight(0xcfe0f0, 0x5a4a38, 1.1); scene.add(hemi);
 const sun = new THREE.DirectionalLight(0xfff0d8, 2.4); sun.castShadow = true;
-sun.shadow.mapSize.set(isTouch ? 1024 : 4096, isTouch ? 1024 : 4096); sun.shadow.radius = 3;
-Object.assign(sun.shadow.camera, { left: -28, right: 28, top: 28, bottom: -28, near: 1, far: 120 });
+sun.shadow.mapSize.set(isTouch ? 2048 : 4096, isTouch ? 2048 : 4096); sun.shadow.radius = 3;
+Object.assign(sun.shadow.camera, { left: -22, right: 22, top: 22, bottom: -22, near: 1, far: 120 });
 sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.03;
 scene.add(sun); scene.add(sun.target);
 scene.fog = new THREE.Fog(0xcfd8e0, 40, 160);

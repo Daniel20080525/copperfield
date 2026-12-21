@@ -16,6 +16,7 @@ function canvasTex(w, h, draw, repeat = [1, 1]) {
   return t;
 }
 function noise(g, w, h, n, col, a0, a1, s0 = 1, s1 = 3) {
+  n = Math.round(n * w * h / 65536);
   for (let i = 0; i < n; i++) {
     g.globalAlpha = rr(a0, a1); g.fillStyle = col;
     const s = rr(s0, s1); g.fillRect(rnd() * w, rnd() * h, s, s);
@@ -73,7 +74,9 @@ const texMakers = {
   },
   grass: (g, w, h) => {
     g.fillStyle = "#58703a"; g.fillRect(0, 0, w, h);
+    for (let i = 0; i < 40; i++) { g.globalAlpha = .12; g.fillStyle = rnd() < .5 ? "#6d8a44" : "#465e2c"; g.beginPath(); g.ellipse(rnd() * w, rnd() * h, rr(20, 60), rr(15, 45), rnd() * 3, 0, 7); g.fill(); } g.globalAlpha = 1;
     noise(g, w, h, 9000, "#7d9450", .15, .5, 1, 3); noise(g, w, h, 5000, "#3c5226", .15, .4, 1, 3); noise(g, w, h, 300, "#a59a55", .2, .4, 2, 5);
+    for (let i = 0; i < 2200 * w * h / 65536; i++) { const x = rnd() * w, y = rnd() * h; g.strokeStyle = `rgba(${rr(60, 150) | 0},${rr(110, 180) | 0},${rr(40, 80) | 0},${rr(.3, .7)})`; g.lineWidth = 1; g.beginPath(); g.moveTo(x, y); g.lineTo(x + rr(-2, 2), y - rr(3, 7)); g.stroke(); }
   },
   sand: (g, w, h) => { g.fillStyle = "#cdb98f"; g.fillRect(0, 0, w, h); noise(g, w, h, 9000, "#a8946c", .1, .35); noise(g, w, h, 4000, "#e8dcbf", .1, .4); },
   dirt: (g, w, h) => { g.fillStyle = "#8a7255"; g.fillRect(0, 0, w, h); noise(g, w, h, 8000, "#5e4a35", .1, .35, 1, 4); noise(g, w, h, 3000, "#b09a78", .1, .3); },
@@ -98,12 +101,13 @@ const texMakers = {
 };
 export function tex(name, rx = 1, ry = 1) {
   const key = name;
-  if (!TEX[key]) { setSeed(name.length * 977 + 13); TEX[key] = canvasTex(256, 256, texMakers[name]); }
+  if (!TEX[key]) { setSeed(name.length * 977 + 13); TEX[key] = canvasTex(512, 512, texMakers[name]); TEX[key].anisotropy = 8; }
   const t = TEX[key].clone(); t.needsUpdate = true; t.repeat.set(rx, ry); return t;
 }
 
 // ---------- 材質
 const MATS = {};
+const BUMP = { brick: 2.2, stone: 2.5, cobble: 3, roof: 1.8, wood: .8, floor: .8, thatch: 1.5, rock: 2.5, grass: 1.2, dirt: 1, plaster: .6, tar: .8 };
 const WINDOWS = [];
 // 白天窗戶是暗色玻璃，傍晚和夜裡亮起燈
 export function windowGlow(level) { for (const m of WINDOWS) m.emissiveIntensity = m.userData.lit ? level : .03; }
@@ -115,7 +119,8 @@ export function mat(name, opts = {}) {
   switch (name) {
     case "wood": case "floor": case "plaster": case "wallpaper": case "greenpaper": case "brick": case "stone": case "cobble":
     case "grass": case "sand": case "dirt": case "roof": case "thatch": case "tar": case "rug": case "slate": case "paper": case "snow": case "rock":
-      m = new THREE.MeshStandardMaterial({ map: tex(name, opts.rx || 1, opts.ry || 1), roughness: .9, color: opts.color || 0xffffff }); break;
+      { const mp = tex(name, opts.rx || 1, opts.ry || 1); m = new THREE.MeshStandardMaterial({ map: mp, roughness: .9, color: opts.color || 0xffffff });
+        if (BUMP[name]) { m.bumpMap = mp; m.bumpScale = BUMP[name]; } } break;
     case "darkwood": m = solid(0x3b2616, .7); break;
     case "paint": m = solid(opts.color || 0xe8e0cc, .8); break;
     case "brass": m = solid(0xb08a3a, .35, .8); break;
@@ -237,6 +242,7 @@ export function wall(W, { x0, z0, x1, z1, h = 3, t = 0.2, m, mIn, doors = [], wi
 export function house(W, o) {
   const { x, z, w, d, h = 3.2, floors = 1, wallTex = "plaster", inTex = "wallpaper", floorTex = "floor", roofTex = "roof", roofH = 2.2, rot = 0 } = o;
   const g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = rot; W.add(g);
+  { const c = Math.abs(Math.cos(rot)), sn = Math.abs(Math.sin(rot)); (W.foot = W.foot || []).push({ x, z, w: w * c + d * sn, d: d * c + w * sn }); }
   const sub = { colliders: [], camBlock: W.camBlock, add: (ob) => (g.add(ob), ob),
     block(x0, z0, x1, z1) { this.colliders.push({ x0: Math.min(x0, x1), z0: Math.min(z0, z1), x1: Math.max(x0, x1), z1: Math.max(z0, z1) }); } };
   const m = mat(wallTex), mIn = mat(inTex);

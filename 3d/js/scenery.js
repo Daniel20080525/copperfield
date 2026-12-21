@@ -112,11 +112,11 @@ export function makeDistance(scene) {
 // ---------------- 草叢與野花：撒在草地上，避開道路、建築和水
 function bladeTex(flower) {
   const c = document.createElement("canvas"); c.width = 64; c.height = 64; const x = c.getContext("2d");
-  if (!flower) {
-    for (let i = 0; i < 14; i++) {
-      const bx = 8 + R() * 48, lean = (R() - .5) * 18, hgt = 30 + R() * 30;
-      const gr = x.createLinearGradient(0, 64, 0, 64 - hgt); gr.addColorStop(0, "#5f8a34"); gr.addColorStop(1, R() < .5 ? "#cfe58a" : "#a9cf66");
-      x.strokeStyle = gr; x.lineWidth = 2 + R() * 2; x.beginPath(); x.moveTo(bx, 64); x.quadraticCurveTo(bx + lean * .3, 64 - hgt * .6, bx + lean, 64 - hgt); x.stroke();
+  if (!flower) { c.width = c.height = 128; x.scale(2, 2);
+    for (let i = 0; i < 22; i++) {
+      const bx = 6 + R() * 52, lean = (R() - .5) * 18, hgt = 30 + R() * 30;
+      const gr = x.createLinearGradient(0, 64, 0, 64 - hgt); gr.addColorStop(0, "#4a6430"); gr.addColorStop(.5, "#6e8a40"); gr.addColorStop(1, R() < .5 ? "#cfe58a" : "#a9cf66");
+      x.strokeStyle = gr; x.lineWidth = 1.2 + R() * 1.8; x.beginPath(); x.moveTo(bx, 64); x.quadraticCurveTo(bx + lean * .3, 64 - hgt * .6, bx + lean, 64 - hgt); x.stroke();
     }
   } else {
     x.strokeStyle = "#4a6a2a"; x.lineWidth = 2;
@@ -134,18 +134,19 @@ export function scatterGrass(W) {
   const inside = (b, x, z, pad) => Math.abs(x - b.x) < b.w / 2 + pad && Math.abs(z - b.z) < b.d / 2 + pad;
   const ok = (x, z) => {
     for (const b of blockers) if (inside(b, x, z, .4)) return false;
+    for (const b of (W.foot || [])) if (inside(b, x, z, .6)) return false;
     for (const c of W.colliders) if (x > c.x0 - .5 && x < c.x1 + .5 && z > c.z0 - .5 && z < c.z1 + .5) return false;
     return true;
   };
   const geo = new THREE.PlaneGeometry(.6, .5); geo.translate(0, .25, 0);
   const g2 = geo.clone().rotateY(Math.PI / 2); const both = mergeTwo(geo, g2);
   const kinds = [
-    { tex: bladeTex(false), per: isTouch ? .6 : 1.2, cols: [0xffffff, 0xeef6d8, 0xe0ecc0], s: [.45, 1.0] },
+    { tex: bladeTex(false), per: isTouch ? 1.4 : 2.4, cols: [0xd8e4c0, 0xc8d8a8, 0xb8c898], s: [.35, .8] },
     { tex: bladeTex(true), per: isTouch ? .03 : .06, cols: [0xffffff, 0xffe070, 0xff9ab8, 0xc8a8ff], s: [.6, 1] },
   ];
   for (const k of kinds) {
     let total = 0; for (const gr of grounds) total += gr.w * gr.d;
-    const n = Math.min(isTouch ? 2500 : 7000, Math.floor(total * k.per));
+    const n = Math.min(isTouch ? 6000 : 16000, Math.floor(total * k.per));
     const mesh = new THREE.InstancedMesh(both, new THREE.MeshLambertMaterial({ map: k.tex, alphaTest: .45, side: THREE.DoubleSide }), n);
     const o = new THREE.Object3D(); const col = new THREE.Color(); let placed = 0, tries = 0;
     while (placed < n && tries < n * 4) {
