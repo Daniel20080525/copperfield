@@ -52,29 +52,50 @@ export function createStory3D(api) {
   function overlay(html) { return new Promise((res) => { ov.innerHTML = html; ov.style.display = "flex"; ov.onclick = () => { ov.style.display = "none"; res(); }; if (skipping) ov.click(); }); }
   const nameOf = (id) => (window.CHARS?.[id]?.name) || "";
 
-  // 鏡頭：對著說話的人（從聽的人肩膀後方看過去）
+  // 鏡頭：一場戲只用一個穩定的「全景」鏡位，把在場的人都框進來；
+  // 只有新的人加入、或說話的人跑出畫面時才換位，而且慢慢移過去（不暈、不穿模）
   const V = (x, y, z) => new THREE.Vector3(x, y, z);
+  let cast = [], shot = null;
+  api.speaker = null;
+  function inShot(a) {
+    if (!shot || !a) return false;
+    const p = a.root.position, d = V(p.x - shot.pos.x, 0, p.z - shot.pos.z), f = V(shot.look.x - shot.pos.x, 0, shot.look.z - shot.pos.z).normalize();
+    const len = d.length(); if (len < 1.2) return false; d.normalize();
+    return d.dot(f) > Math.cos(.42);
+  }
+  let anchor = null;
+  function frame(force) {
+    const h = api.heroActor(); if (!h) return;
+    const an = anchor && anchor.root ? anchor : h, ap = an.root.position;
+    // 只框跟「說話的人」在同一處（6 公尺內）的人，遠處的人不硬塞進畫面
+    const list = cast.filter((a) => a && a.root).concat([h]).filter((a, i, arr) => arr.indexOf(a) === i && a.root.position.distanceTo(ap) < 6);
+    if (!list.includes(an)) list.push(an);
+    if (!force && shot && list.every(inShot)) return;
+    const c = V(0, 0, 0); list.forEach((a) => c.add(a.root.position)); c.multiplyScalar(1 / list.length);
+    let spread = 0; list.forEach((a) => spread = Math.max(spread, a.root.position.distanceTo(c)));
+    const want = Math.max(3.4, spread * 1.6 + 2.6);
+    // 角色們的平均朝向 → 優先從正面拍
+    const fy = h.root.rotation.y; let best = null;
+    for (let i = 0; i < 16; i++) {
+      const yaw = fy + i * Math.PI / 8, dir = V(Math.sin(yaw), .32, Math.cos(yaw)).normalize();
+      const from = V(c.x, 1.25, c.z), free = api.clear ? api.clear(from, dir, want + .6) : want;
+      const front = Math.cos(i * Math.PI / 8);   // 越正面分數越高
+      const score = Math.min(free, want) / want * 3 + front * .8 - (free < 2 ? 3 : 0);
+      if (!best || score > best.score) best = { score, dir, d: Math.min(want, free - .5) };
+    }
+    const look = V(c.x, 1.15, c.z);
+    shot = { pos: look.clone().addScaledVector(best.dir, Math.max(1.6, best.d)), look };
+    api.setCine(shot.pos, shot.look);
+  }
+  function face(a, b) { if (!a || !b || a === b) return; const p = a.root.position, q = b.root.position; a.root.rotation.y = Math.atan2(q.x - p.x, q.z - p.z); }
   function shotOn(speaker, listener) {
     if (!speaker) return;
-    const sp = speaker.root.position, hh = (speaker.ap?.h || 1.7) * .92;
-    let dir;
-    if (listener && listener !== speaker) {
-      const lp = listener.root.position; dir = V(lp.x - sp.x, 0, lp.z - sp.z);
-      if (dir.lengthSq() < .01) dir = V(Math.sin(speaker.root.rotation.y), 0, Math.cos(speaker.root.rotation.y));
-      dir.normalize();
-      speaker.root.rotation.y = Math.atan2(dir.x, dir.z);
-      listener.root.rotation.y = Math.atan2(-dir.x, -dir.z);
-    } else dir = V(Math.sin(speaker.root.rotation.y), 0, Math.cos(speaker.root.rotation.y));
-    const side = V(dir.z, 0, -dir.x);
-    const pos = sp.clone().addScaledVector(dir, 1.75).addScaledVector(side, 1.05); pos.y = hh + .05;
-    api.setCine(pos, V(sp.x, hh - .05, sp.z));
+    anchor = speaker; if (!cast.includes(speaker)) cast.push(speaker);
+    if (listener && !cast.includes(listener)) cast.push(listener);
+    if (listener && speaker.root.position.distanceTo(listener.root.position) < 8) { face(speaker, listener); face(listener, speaker); }
+    frame(false);
   }
-  function wide() {
-    const h = api.heroActor(); if (!h) return;
-    const p = h.root.position, f = V(Math.sin(h.root.rotation.y), 0, Math.cos(h.root.rotation.y));
-    const side = V(f.z, 0, -f.x);
-    api.setCine(p.clone().addScaledVector(f, 4.2).addScaledVector(side, 2.2).add(V(0, 2.4, 0)), V(p.x, 1.1, p.z));
-  }
+  function wide() { frame(false); }
 
   async function run(list, ctx) {
     for (const e of list) {
@@ -82,9 +103,9 @@ export function createStory3D(api) {
         const a = api.getActor(e.say); a && a.setExpr && a.setExpr(e.expr);
         const other = e.say === ctx.hero ? ctx.last : api.heroActor();
         shotOn(a, other && other !== a ? other : null);
-        if (a) a.talking = 99;
+        if (a) a.talking = 99; api.speaker = a;
         await type(nameOf(e.say), e.text, false);
-        if (a) a.talking = 0;
+        if (a) a.talking = 0; api.speaker = null;
         if (e.say !== ctx.hero) ctx.last = a;
       } else if (e.narr) { wide(); await type("", e.narr, true); }
       else if (e.show) { const a = api.getActor(e.show); a && a.setExpr && a.setExpr(e.expr); }
@@ -114,6 +135,7 @@ export function createStory3D(api) {
     const script = window.STORY?.chapters?.[beat.ch]?.script || [];
     skipping = false; skip.style.display = "block"; bar1.style.height = bar2.style.height = "7vh";
     const ctx = { ch: beat.ch, hero: api.heroId(), last: null, idx: 0 };
+    cast = []; shot = null; anchor = null; frame(true);
     for (let i = beat.from; i < beat.to && i < script.length; i++) { ctx.idx = i; await run([script[i]], ctx); }
     box.style.display = "none"; chc.style.display = "none"; skip.style.display = "none"; bar1.style.height = bar2.style.height = "0";
     api.setCine(null);

@@ -186,7 +186,8 @@ function waitReady() { return new Promise((res) => { const t = setInterval(() =>
 const NOSTORY = /nostory=1/.test(location.search);
 let cine = null; const cineLook = new THREE.Vector3(), camTarget = new THREE.Vector3();
 function setCine(pos, look) {
-  cine = pos ? { pos: pos.clone(), look: look.clone() } : null;
+  const far = !cine || (pos && camera.position.distanceTo(pos) > 2.5);
+  cine = pos ? { pos: pos.clone(), look: look.clone(), snap: far } : null;
   const show = !cine; for (const k in npcs) if (npcs[k].tag) npcs[k].tag.visible = show; if (hero?.tag) hero.tag.visible = show;
 }
 function getActor(id) {
@@ -206,7 +207,21 @@ async function miniGame(ch, idx) { // 小遊戲：借用 2D 版
   frame.contentWindow.postMessage({ type: "play", ch, from: idx, to: idx + 1, banner: false }, "*");
   await done; $("story").style.display = "none";
 }
-const story3d = createStory3D({ setCine, getActor, heroActor: () => hero, heroId: () => heroId, game: miniGame, sfx: () => {} });
+const s3api = { setCine, getActor, heroActor: () => hero, heroId: () => heroId, game: miniGame, sfx: () => {}, clear: clearDist };
+const story3d = createStory3D(s3api);
+// 鏡頭能退多遠不撞到東西（牆、家具都算，人和草不算）
+function clearDist(from, dir, far) {
+  const r = new THREE.Raycaster(from, dir, 0, far); const objs = [];
+  world.root.traverse((o) => { if (o.isMesh && !o.isInstancedMesh && !o.isSkinnedMesh && o.visible) objs.push(o); });
+  const h = r.intersectObjects(objs, false); return h.length ? h[0].distance : far;
+}
+// 頭上的小箭頭：可以互動的人/物，和劇情裡正在說話的人
+const ARROWS = []; const arrowGeo = new THREE.ConeGeometry(.11, .24, 4); arrowGeo.rotateX(Math.PI);
+const arrowMat = new THREE.MeshBasicMaterial({ color: 0xffd25a, depthTest: false, transparent: true, opacity: .95 });
+function arrowsAt(list) {
+  while (ARROWS.length < list.length) { const m = new THREE.Mesh(arrowGeo, arrowMat); m.renderOrder = 999; scene.add(m); ARROWS.push(m); }
+  ARROWS.forEach((m, i) => { const p = list[i]; m.visible = !!p; if (p) { m.position.set(p.x, p.y + Math.sin(T * 3 + i) * .06, p.z); m.rotation.y = T * 1.5; } });
+}
 async function playBeat(beat) {
   if (NOSTORY) return;
   inStory = true; ambient.unlock();
@@ -413,13 +428,15 @@ function tick() {
   const hits = ray.intersectObjects(world.camBlock.filter((m) => m.visible !== false && (!m.parent || m.parent.visible)), false);
   if (hits.length) dist = Math.max(.6, hits[0].distance - .25);
   if (cine) { // 劇情鏡頭（碰到牆就往前靠，不穿牆）
-    const k = 1 - Math.exp(-dt * 3.5);
+    const k = 1 - Math.exp(-dt * 1.6);
     tmpV.copy(cine.pos).sub(cine.look); const want = tmpV.length(); tmpV.normalize();
     ray.set(cine.look, tmpV); ray.far = want;
     const hh = ray.intersectObjects(world.camBlock.filter((m) => m.visible !== false && (!m.parent || m.parent.visible)), false);
     const d = hh.length ? Math.max(.7, hh[0].distance - .25) : want;
     camTarget.copy(cine.look).addScaledVector(tmpV, d);
-    camera.position.lerp(camTarget, k); cineLook.lerp(cine.look, k); camera.lookAt(cineLook);
+    if (cine.snap) { camera.position.copy(camTarget); cineLook.copy(cine.look); cine.snap = false; } // 換鏡位用「切」的，不從人身上飛過去
+    else { camera.position.lerp(camTarget, k); cineLook.lerp(cine.look, k); }
+    camera.lookAt(cineLook);
   } else {
     camera.position.copy(headV).addScaledVector(tmpV, dist);
     camera.lookAt(headV.x, headV.y + .1, headV.z);
@@ -466,6 +483,13 @@ function tick() {
   const label = itemOpen ? "關閉" : nearTarget ? (b?.npc ? "對話" : "查看") : nearItem ? (nearItem.quest ? "取得" : "拾取") : nearNpc ? "攀談" : "";
   act.textContent = label; act.style.display = label && !inStory && !paused ? "flex" : "none";
   $("hint").textContent = !isTouch && label ? `按 E ${label}` : ""; $("hint").style.display = !isTouch && label && !inStory ? "block" : "none";
+  { const L = []; const head = (a) => ({ x: a.root.position.x, y: a.root.position.y + (a.ap?.h || 1.7) + .38, z: a.root.position.z });
+    if (inStory) { if (s3api.speaker && s3api.speaker.root) L.push(head(s3api.speaker)); }
+    else if (!paused) {
+      for (const k in npcs) { const p = npcs[k]; const d = Math.hypot(p.root.position.x - player.x, p.root.position.z - player.z); if (d < 12 && (CHAT[p.id] || (b && b.npc === k))) L.push(head(p)); }
+      for (const it of world.items.concat(world.quests)) if (it.obj.visible && Math.hypot(it.x - player.x, it.z - player.z) < 9) L.push({ x: it.x, y: 1.25, z: it.z });
+    }
+    arrowsAt(L); }
   if (bubble.p && $("bubble").style.display === "block") { const v = bubble.p.root.position.clone(); v.y = (bubble.p.ap.h || 1.7) + .5; v.project(camera); $("bubble").style.left = (v.x + 1) / 2 * innerWidth + "px"; $("bubble").style.top = (1 - v.y) / 2 * innerHeight + "px"; }
   renderer.render(scene, camera);
 }
@@ -515,4 +539,4 @@ if (isTouch) document.body.classList.add("touch");
   // 標題畫面鏡頭慢慢繞
   const spin = () => { if ($("title").style.display === "flex") { camS.yaw += .0012; requestAnimationFrame(spin); } }; spin();
 })();
-window.__g = { blocked: (x, z) => blockedAt(x, z), goBeat: (i) => _goBeat(i, true), BEATS, get world() { return world; }, player, camS, runBeat };
+window.__g = { s3api, cam: () => camera.position, blocked: (x, z) => blockedAt(x, z), goBeat: (i) => _goBeat(i, true), BEATS, get world() { return world; }, player, camS, runBeat };
