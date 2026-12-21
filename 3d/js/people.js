@@ -154,6 +154,7 @@ async function tryGLB(name) {
 }
 
 // 角色物件
+const Q = new THREE.Quaternion(), EU = new THREE.Euler();
 export class Person {
   constructor(id, label) {
     this.id = id; const ap = APPEAR[id] || APPEAR.villager; this.ap = ap;
@@ -170,6 +171,13 @@ export class Person {
     const sc = skClone(gl.scene); sc.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
     const b = new THREE.Box3().setFromObject(sc); const s = this.ap.h / (b.max.y - b.min.y); sc.scale.setScalar(s); sc.position.y = -b.min.y * s; this.bs = s; this.phase = Math.random() * 6;
     this.root.remove(this.body); this.root.add(sc); this.body = sc; this.rig = null;
+    // 骨架：記住站姿（A 姿勢）的每根骨頭，之後用程式擺出自然站姿、說話手勢、情緒姿態
+    this.rest = []; sc.traverse((o) => { if (o.isBone) this.rest.push([o, o.quaternion.clone()]); });
+    this.bn = {};
+    for (const n of ["Spine1", "Spine2", "Neck", "Head", "LeftArm", "RightArm", "LeftForeArm", "RightForeArm"]) {
+      const bo = sc.getObjectByName("mixamorig" + n) || sc.getObjectByName("mixamorig:" + n);
+      if (bo) this.bn[n] = { b: bo, q: bo.quaternion.clone() };
+    }
     if (gl.animations?.length) {
       this.mixer = new THREE.AnimationMixer(sc); this.acts = {};
       for (const c of gl.animations) { const n = c.name.toLowerCase(); const k = n.includes("walk") ? "walk" : n.includes("run") ? "run" : n.includes("talk") ? "talk" : "idle"; if (!this.acts[k]) this.acts[k] = this.mixer.clipAction(c); }
@@ -178,21 +186,38 @@ export class Person {
   }
   play(k) {
     if (!this.acts) return;
-    let a = this.acts[k], still = false;
-    // 待機：不用 Meshy 的待機動作（頭會一直左右擺），停在自然站姿，再加很輕的呼吸
-    if (k === "idle") { a = this.acts.idle || this.acts.walk || Object.values(this.acts)[0]; still = true; }
-    if (!a) a = this.acts.idle || Object.values(this.acts)[0];
-    if (a === this.cur && this.still === still) return;
-    if (this.cur && this.cur !== a) this.cur.fadeOut(.25);
-    a.reset(); a.setEffectiveTimeScale(still ? 0 : k === "talk" ? .55 : 1); a.fadeIn(.25).play(); this.cur = a; this.still = still;
+    // 站著／說話：停掉走路動畫，回到 A 姿勢，再由 pose() 擺成自然站姿
+    if ((k === "idle" || k === "talk") && this.bn && this.bn.LeftArm) {
+      if (!this.posed) { this.mixer.stopAllAction(); for (const [bo, q] of this.rest) bo.quaternion.copy(q); this.cur = null; this.posed = true; }
+      return;
+    }
+    this.posed = false;
+    let a = this.acts[k] || this.acts.walk || Object.values(this.acts)[0];
+    if (a === this.cur) return;
+    if (this.cur) this.cur.fadeOut(.25);
+    a.reset(); a.setEffectiveTimeScale(1); a.fadeIn(.25).play(); this.cur = a;
+  }
+  setExpr(e) { this.expr = e || "normal"; }
+  pose(t, dt) {
+    // 情緒姿態（臉部沒有表情骨架，用頭、肩、手臂的肢體語言表達）
+    const P = { normal: [0, 0, 0, 0], happy: [-.1, .07, -.03, .1], sad: [.38, 0, .14, -.05], angry: [.14, 0, .07, .2], surprised: [-.2, 0, -.05, .55], scared: [.18, .1, .1, .35], tired: [.3, .05, .1, 0] };
+    const e = P[this.expr] || P.normal; const k = this.ek = (this.ek || 0) + (1 - (this.ek || 0)) * Math.min(1, dt * 4);
+    const talk = this.talking > 0, ph = this.phase;
+    const br = Math.sin(t * 1.6 + ph);
+    const set = (n, x, y, z) => { const r = this.bn[n]; if (!r) return; Q.setFromEuler(EU.set(x, y, z)); r.b.quaternion.copy(r.q).multiply(Q); };
+    set("Spine2", e[2] + br * .012, 0, 0);
+    set("Neck", e[0] * .4, 0, 0);
+    const nod = talk ? Math.sin(t * 6.5 + ph) * .05 + Math.sin(t * 2.1) * .03 : Math.sin(t * .5 + ph) * .015;
+    set("Head", e[0] * .6 + nod, talk ? Math.sin(t * 1.3 + ph) * .08 : Math.sin(t * .3 + ph) * .04, e[1] + (talk ? Math.sin(t * 1.7) * .03 : 0));
+    // 手臂：放下來；說話時右手會跟著抬起比劃，驚訝或害怕時雙手微張
+    const down = .78 - e[3];
+    set("LeftArm", down + br * .01, 0, 0);
+    set("RightArm", down - (talk ? .32 + Math.sin(t * 3.2 + ph) * .14 : 0), 0, 0);
   }
   update(dt, t) {
     if (this.mixer) {
       this.play(this.speed > 3.2 ? "run" : this.speed > .2 ? "walk" : this.talking > 0 ? "talk" : "idle"); this.mixer.update(dt);
-      if (this.bs) { // 呼吸：胸口微微起伏，幅度很小
-        const br = this.still ? Math.sin(t * 1.6 + this.phase) : 0;
-        this.body.scale.set(this.bs * (1 + br * .004), this.bs * (1 + br * .007), this.bs * (1 + br * .004));
-      }
+      if (this.posed) this.pose(t, dt);
     }
     else if (this.rig) {
       this.phase += dt * (2 + this.speed * 2.2);

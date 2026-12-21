@@ -2,6 +2,7 @@
 import * as THREE from "three";
 import { World, mat, windowGlow } from "./kit.js";
 import { Person } from "./people.js";
+import { createStory3D } from "./story3d.js";
 import { makeSky, skyWeather, makeDistance, scatterGrass, addSmoke, spawnWalkers, makeBirds } from "./scenery.js";
 import { BEATS, heroFor, MAP_NAMES } from "./beats.js";
 import { MAPS } from "./maps.js";
@@ -23,7 +24,7 @@ const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(60, 1, 0.1, 400);
 const hemi = new THREE.HemisphereLight(0xcfe0f0, 0x5a4a38, 1.1); scene.add(hemi);
 const sun = new THREE.DirectionalLight(0xfff0d8, 2.4); sun.castShadow = true;
-sun.shadow.mapSize.set(isTouch ? 1024 : 2048, isTouch ? 1024 : 2048);
+sun.shadow.mapSize.set(isTouch ? 1024 : 4096, isTouch ? 1024 : 4096); sun.shadow.radius = 3;
 Object.assign(sun.shadow.camera, { left: -28, right: 28, top: 28, bottom: -28, near: 1, far: 120 });
 sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.03;
 scene.add(sun); scene.add(sun.target);
@@ -183,19 +184,36 @@ addEventListener("message", (e) => {
 });
 function waitReady() { return new Promise((res) => { const t = setInterval(() => { if (storyReady) { clearInterval(t); res(); } else { try { frame.contentWindow.postMessage({ type: "ping" }, "*"); } catch (e) {} } }, 150); }); }
 const NOSTORY = /nostory=1/.test(location.search);
+let cine = null; const cineLook = new THREE.Vector3(), camTarget = new THREE.Vector3();
+function setCine(pos, look) {
+  cine = pos ? { pos: pos.clone(), look: look.clone() } : null;
+  const show = !cine; for (const k in npcs) if (npcs[k].tag) npcs[k].tag.visible = show; if (hero?.tag) hero.tag.visible = show;
+}
+function getActor(id) {
+  if (!id) return null;
+  if (id === heroId) return hero;
+  if (npcs[id]) return npcs[id];
+  // 劇本裡出現、但這個場景還沒放的人：放在主角前方
+  const p = new Person(id, (window.CHARS?.[id]?.name) || "");
+  const a = player.ry + (Object.keys(npcs).length % 2 ? .6 : -.6);
+  let [px, pz] = collide(player.x + Math.sin(a) * 1.8, player.z + Math.cos(a) * 1.8, .3);
+  p.root.position.set(px, 0, pz); p.root.rotation.y = Math.atan2(player.x - px, player.z - pz);
+  world.root.add(p.root); npcs[id] = p; return p;
+}
+async function miniGame(ch, idx) { // 小遊戲：借用 2D 版
+  $("story").style.display = "block"; await waitReady();
+  const done = new Promise((res) => (storyResolve = res));
+  frame.contentWindow.postMessage({ type: "play", ch, from: idx, to: idx + 1, banner: false }, "*");
+  await done; $("story").style.display = "none";
+}
+const story3d = createStory3D({ setCine, getActor, heroActor: () => hero, heroId: () => heroId, game: miniGame, sfx: () => {} });
 async function playBeat(beat) {
   if (NOSTORY) return;
   inStory = true; ambient.unlock();
-  await fade(1);
-  $("story").style.display = "block"; frame.focus?.();
-  await waitReady();
+  // 劇情開始前，讓主角面對這段劇情的人
   const first = BEATS.findIndex((b) => b.ch === beat.ch) === BEATS.indexOf(beat);
-  const done = new Promise((res) => (storyResolve = res));
-  frame.contentWindow.postMessage({ type: "play", ch: beat.ch, from: beat.from, to: beat.to, banner: first }, "*");
-  await fade(0, 400);
-  await done;
-  await fade(1, 400);
-  $("story").style.display = "none";
+  if (first) banner(`第 ${beat.ch + 1} 章`, window.STORY?.chapters[beat.ch]?.title || "");
+  await story3d.play(beat);
   inStory = false;
 }
 function fade(v, ms = 600) { const f = $("fade"); f.style.transition = `opacity ${ms}ms`; f.style.opacity = v; return new Promise((r) => setTimeout(r, ms + 30)); }
@@ -380,7 +398,7 @@ function tick() {
   hero.root.position.set(player.x, 0, player.z); hero.root.rotation.y = player.ry;
   hero.speed = Math.hypot(player.vx, player.vz); hero.update(dt, T);
   // NPC：靠近時轉頭看玩家
-  for (const k in npcs) { const p = npcs[k]; const dx = player.x - p.root.position.x, dz = player.z - p.root.position.z; if (Math.hypot(dx, dz) < 5) { const want = Math.atan2(dx, dz); let d = want - p.root.rotation.y; while (d > Math.PI) d -= Math.PI * 2; while (d < -Math.PI) d += Math.PI * 2; p.root.rotation.y += d * Math.min(1, dt * 3); } p.speed = 0; p.update(dt, T); }
+  for (const k in npcs) { const p = npcs[k]; const dx = player.x - p.root.position.x, dz = player.z - p.root.position.z; if (!inStory && Math.hypot(dx, dz) < 5) { const want = Math.atan2(dx, dz); let d = want - p.root.rotation.y; while (d > Math.PI) d -= Math.PI * 2; while (d < -Math.PI) d += Math.PI * 2; p.root.rotation.y += d * Math.min(1, dt * 3); } p.speed = 0; p.update(dt, T); }
   // 屋頂：進屋就隱藏
   for (const r of world.roofs) r.obj.visible = !(player.x > r.x0 && player.x < r.x1 && player.z > r.z0 && player.z < r.z1);
   const indoor = world.roofs.some((r) => !r.obj.visible);
@@ -394,8 +412,19 @@ function tick() {
   ray.set(headV, tmpV); ray.far = dist;
   const hits = ray.intersectObjects(world.camBlock.filter((m) => m.visible !== false && (!m.parent || m.parent.visible)), false);
   if (hits.length) dist = Math.max(.6, hits[0].distance - .25);
-  camera.position.copy(headV).addScaledVector(tmpV, dist);
-  camera.lookAt(headV.x, headV.y + .1, headV.z);
+  if (cine) { // 劇情鏡頭（碰到牆就往前靠，不穿牆）
+    const k = 1 - Math.exp(-dt * 3.5);
+    tmpV.copy(cine.pos).sub(cine.look); const want = tmpV.length(); tmpV.normalize();
+    ray.set(cine.look, tmpV); ray.far = want;
+    const hh = ray.intersectObjects(world.camBlock.filter((m) => m.visible !== false && (!m.parent || m.parent.visible)), false);
+    const d = hh.length ? Math.max(.7, hh[0].distance - .25) : want;
+    camTarget.copy(cine.look).addScaledVector(tmpV, d);
+    camera.position.lerp(camTarget, k); cineLook.lerp(cine.look, k); camera.lookAt(cineLook);
+  } else {
+    camera.position.copy(headV).addScaledVector(tmpV, dist);
+    camera.lookAt(headV.x, headV.y + .1, headV.z);
+    cineLook.set(headV.x, headV.y + .1, headV.z);
+  }
   // 太陽跟著玩家（陰影範圍）
   const el = sun.userData.el ?? .9;
 
