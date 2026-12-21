@@ -45,10 +45,14 @@ resize();
 const SKY = {
   day: { sky: 0x7fb0dc, fog: 0xc8d8e2, sun: 0xfff2dc, si: 2.7, hemi: 1.15, el: 0.9, exp: 1.05, lamps: false },
   dusk: { sky: 0xd99a6a, fog: 0xc08a6a, sun: 0xffa060, si: 1.6, hemi: 0.7, el: 0.25, exp: 1.0, lamps: true },
+  morning: { sky: 0xa8c4e0, fog: 0xe6d8cc, sun: 0xffd2a0, si: 2.0, hemi: 0.9, el: 0.35, exp: 1.05, lamps: false },
   night: { sky: 0x101826, fog: 0x141c28, sun: 0x8aa0d0, si: 0.35, hemi: 0.25, el: 0.7, exp: 1.25, lamps: true },
 };
 let weather = "clear", rainPts = null, flashT = 0, nextBolt = 5;
+let timeOverride = null, lastTime = ["day", "clear"];
+const TIME_NAMES = [[null, "🕰 自動"], ["morning", "🌅 清晨"], ["day", "☀️ 白天"], ["dusk", "🌇 黃昏"], ["night", "🌙 夜晚"]];
 function setTime(time = "day", w = "clear") {
+  lastTime = [time, w]; if (timeOverride) time = timeOverride;
   const s = SKY[time] || SKY.day; weather = w;
   let skyC = new THREE.Color(s.sky), fog = new THREE.Color(s.fog), si = s.si;
   if (w === "rain" || w === "storm" || w === "fog") { skyC.lerp(new THREE.Color(0x6a7078), .6); fog.lerp(new THREE.Color(0x707880), .6); si *= w === "fog" ? .45 : .35; }
@@ -273,7 +277,8 @@ const view = $("view");
 view.addEventListener("pointerdown", (e) => { if (e.pointerType === "touch") return; drag = { x: e.clientX, y: e.clientY }; view.setPointerCapture(e.pointerId); ambient.unlock(); });
 view.addEventListener("pointermove", (e) => { if (!drag || e.pointerType === "touch") return; camS.yaw -= (e.clientX - drag.x) * .006; camS.pitch = clamp(camS.pitch + (e.clientY - drag.y) * .004, -.15, 1.1); drag = { x: e.clientX, y: e.clientY }; });
 view.addEventListener("pointerup", () => { drag = null; });
-view.addEventListener("wheel", (e) => { camS.tdist = clamp(camS.tdist + e.deltaY * .004, 2.2, 9); }, { passive: true });
+view.addEventListener("wheel", (e) => { camS.tdist = clamp(camS.tdist + e.deltaY * .004, 1.6, 14); }, { passive: true });
+
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 // 手機：左半搖桿、右半轉鏡頭
 const joy = { id: null, ox: 0, oy: 0, x: 0, y: 0 }, look = { id: null, x: 0, y: 0 };
@@ -298,6 +303,15 @@ const tapBtn = (id, fn) => { const el = $(id); el.addEventListener("pointerdown"
 let runToggle = false;
 function setRun(v) { runToggle = v; $("bRun").classList.toggle("on", runToggle); $("bRun").textContent = runToggle ? "跑步中" : "跑"; $("runTag").style.display = runToggle ? "block" : "none"; }
 tapBtn("bAct", () => interact());
+// 畫面遠近（＋／－按鈕、雙指縮放）與時段切換
+const zoom = (k) => { camS.tdist = clamp(camS.tdist * k, 1.6, 14); };
+tapBtn("bZin", () => zoom(.8)); tapBtn("bZout", () => zoom(1.25));
+let timeIdx = 0;
+tapBtn("bTime", () => { timeIdx = (timeIdx + 1) % TIME_NAMES.length; timeOverride = TIME_NAMES[timeIdx][0]; $("bTime").textContent = TIME_NAMES[timeIdx][1]; setTime(...lastTime); });
+let pinch = null;
+view.addEventListener("touchstart", (e) => { if (e.touches.length === 2) { const [a, b] = e.touches; pinch = { d: Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY), z: camS.tdist }; } }, { passive: true });
+view.addEventListener("touchmove", (e) => { if (pinch && e.touches.length === 2) { const [a, b] = e.touches; const d = Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY); camS.tdist = clamp(pinch.z * pinch.d / d, 1.6, 14); } }, { passive: true });
+view.addEventListener("touchend", (e) => { if (e.touches.length < 2) pinch = null; }, { passive: true });
 tapBtn("bRun", () => setRun(!runToggle));
 tapBtn("bMenu", () => toggleMenu());
 addEventListener("keydown", (e) => { if (e.code === "KeyR") setRun(!runToggle); if (e.code === "KeyB") openAlbum(); });
@@ -417,9 +431,9 @@ function tick() {
   for (const r of world.roofs) r.obj.visible = !(player.x > r.x0 && player.x < r.x1 && player.z > r.z0 && player.z < r.z1);
   const indoor = world.roofs.some((r) => !r.obj.visible);
   // 相機
-  camS.dist += ((indoor ? Math.min(camS.tdist, 3.6) : camS.tdist) - camS.dist) * Math.min(1, dt * 5);
+  camS.dist += ((indoor ? Math.min(camS.tdist, 4.2) : camS.tdist) - camS.dist) * Math.min(1, dt * 5);
   const hy = (APPEAR_H[heroId] || 1.7) * .92;
-  headV.set(player.x, hy, player.z);
+  headV.set(player.x, hy + hero.root.position.y, player.z);
   const cp = Math.cos(camS.pitch);
   tmpV.set(Math.sin(camS.yaw) * cp, Math.sin(camS.pitch), Math.cos(camS.yaw) * cp);
   let dist = camS.dist;

@@ -20,7 +20,7 @@ function path(W, pts, w = 2.4, texName = "dirt") {
     const m = new THREE.Mesh(g, mat(texName)); m.rotation.x = -Math.PI / 2; m.rotation.z = -Math.atan2(bx - ax, bz - az) + Math.PI; m.position.set((ax + bx) / 2, .015 + i * .001, (az + bz) / 2); m.receiveShadow = true; W.add(m);
   }
 }
-function dune(W, x, z, sx, sy, sz) { const m = new THREE.Mesh(new THREE.SphereGeometry(1, 18, 10, 0, Math.PI * 2, 0, Math.PI / 2), mat("sand")); m.scale.set(sx, sy, sz); m.position.set(x, -.05, z); m.receiveShadow = true; W.add(m); for (let i = 0; i < sx * 2; i++) { const t = box(.04, .4, .04, mat("leaf", { color: 0x8a9a5a }), x + (rnd() - .5) * sx * 1.4, sy * .7, z + (rnd() - .5) * sz * 1.2, false); t.rotation.z = (rnd() - .5) * .6; W.add(t); } W.block(x - sx * .7, z - sz * .7, x + sx * .7, z + sz * .7); }
+function dune(W, x, z, sx, sy, sz) { const m = new THREE.Mesh(new THREE.SphereGeometry(1, 18, 10, 0, Math.PI * 2, 0, Math.PI / 2), mat("sand")); m.scale.set(sx, sy, sz); m.position.set(x, -.05, z); m.receiveShadow = true; W.add(m); for (let i = 0; i < sx * 2; i++) { const t = box(.04, .4, .04, mat("leaf", { color: 0x8a9a5a }), x + (rnd() - .5) * sx * 1.4, sy * .7, z + (rnd() - .5) * sz * 1.2, false); t.rotation.z = (rnd() - .5) * .6; W.add(t); } W.addMound(x, z, sx, sy, sz); }
 function nets(W, x, z, ry = 0) { const g = new THREE.Group(); for (const px of [-1.5, 1.5]) g.add(cyl(.05, .05, 2.2, mat("darkwood"), 6, px, 1.1, 0)); const n = box(3, 1.4, .02, new THREE.MeshStandardMaterial({ color: 0x5a5040, transparent: true, opacity: .55, side: THREE.DoubleSide }), 0, 1.3, 0, false); g.add(n); g.add(box(3.1, .04, .04, mat("darkwood"), 0, 2.05, 0)); g.position.set(x, 0, z); g.rotation.y = ry; W.add(g); return g; }
 function townRow(W, z, x0, x1, step = 7, tex = ["brick", "plaster", "stone"], seedN = 3) {
   setSeed(seedN);
@@ -147,7 +147,7 @@ export const MAPS = {
       W.add(box(4.2, .04, .04, mat("darkwood"), -16, 1.7, -2, false));
       for (let i = 0; i < 8; i++) { const f = new THREE.Mesh(new THREE.ConeGeometry(.08, .35, 5), mat("paint", { color: 0xb0b8b8 })); f.position.set(-17.8 + i * .5, 1.45, -2); f.rotation.z = Math.PI; W.add(f); }
       // 沙丘
-      for (const [x, z, sx, sz] of [[-26, -8, 6, 4], [-30, 4, 5, 3], [26, -6, 6, 4], [30, 4, 4, 3], [-12, -16, 4, 3], [14, -16, 5, 3]]) dune(W, x, z, sx, 1.4, sz);
+      for (const [x, z, sx, sz] of [[-38, -2, 4, 3], [-30, 6, 5, 3], [26, -6, 6, 4], [30, 4, 4, 3], [-12, -16, 4, 3], [14, -16, 5, 3]]) dune(W, x, z, sx, 1.4, sz);
       for (let i = 0; i < 14; i++) K.rock(W, -40 + i * 6 + rnd() * 2, 16 + rnd() * .5, .3 + rnd() * .5);
       // 貝殼與海灘
       for (let i = 0; i < 40; i++) { const s = new THREE.Mesh(new THREE.SphereGeometry(.05 + rnd() * .04, 6, 4, 0, Math.PI * 2, 0, Math.PI / 2), mat("paint", { color: [0xf0e8d8, 0xe8c8b0, 0xd8d0e0][i % 3] })); s.position.set(-30 + rnd() * 60, 0, 10 + rnd() * 6); W.add(s); }
@@ -586,7 +586,7 @@ export const MAPS = {
       for (const x of [-10, 2, 12]) { ship.add(cyl(.3, .35, 22, mat("darkwood"), 8, x, 13, 0)); for (const y of [8, 14, 19]) { ship.add(box(.25, .25, 9 - (y - 8) * .3, mat("darkwood"), x, y, 0)); const sail = box(.05, 4.2, 8 - (y - 8) * .3, mat("cloth", { color: 0xeee6d2 }), x + .3, y - 2.2, 0); ship.add(sail); } }
       ship.add(box(6, 3, 7, mat("wood"), 13, 4, 0));
       ship.position.set(0, -.5, 15); W.add(ship); W.updaters.push((t) => { ship.rotation.z = Math.sin(t * .6) * .012; ship.position.y = -.5 + Math.sin(t * .8) * .08; });
-      const plank = box(1.4, .12, 6, mat("wood"), -6, .9, 10); plank.rotation.x = -.25; W.add(plank);
+      const plank = box(1.4, .12, 6, mat("wood"), -6, .9, 10); plank.rotation.x = -.25; W.add(plank); W.addRamp(-6, 10, 1.4, 6, .22, 1.7);
       K.sign(W, -6, 9, 0, "開往澳洲", 2.6);
       // 碼頭上的行李與人群
       for (let i = 0; i < 14; i++) K.crate(W, -24 + rnd() * 48, -2 + rnd() * 9, .6 + rnd() * .4, rnd()); for (let i = 0; i < 8; i++) K.barrel(W, -24 + rnd() * 48, -4 + rnd() * 10, .9);

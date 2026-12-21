@@ -139,7 +139,14 @@ export function mat(name, opts = {}) {
 // ---------- 世界容器：負責碰撞、相機遮擋、互動點
 export class World {
   addFloor(x, z, w, d, y) { this.floors.push({ x0: x - w / 2, z0: z - d / 2, x1: x + w / 2, z1: z + d / 2, y }); }
-  heightAt(x, z) { let y = 0; for (const f of this.floors) if (x > f.x0 && x < f.x1 && z > f.z0 && z < f.z1 && f.y > y) y = f.y; return y; }
+  addMound(x, z, sx, sy, sz) { (this.mounds = this.mounds || []).push({ x, z, sx, sy, sz }); }
+  addRamp(x, z, w, d, y0, y1) { this.floors.push({ x0: x - w / 2, z0: z - d / 2, x1: x + w / 2, z1: z + d / 2, y: Math.max(y0, y1), y0, y1 }); }
+  heightAt(x, z) {
+    let y = 0;
+    for (const f of this.floors) if (x > f.x0 && x < f.x1 && z > f.z0 && z < f.z1) { const fy = f.y0 !== undefined ? f.y0 + (f.y1 - f.y0) * (z - f.z0) / (f.z1 - f.z0) : f.y; if (fy > y) y = fy; }
+    if (this.mounds) for (const m of this.mounds) { const dx = (x - m.x) / m.sx, dz = (z - m.z) / m.sz, r = dx * dx + dz * dz; if (r < 1) { const h = m.sy * Math.sqrt(1 - r) - .05; if (h > y) y = h; } }
+    return y;
+  }
   constructor(scene) {
     this.scene = scene; this.root = new THREE.Group(); scene.add(this.root);
     this.colliders = []; // {x0,z0,x1,z1}

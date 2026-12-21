@@ -208,7 +208,7 @@ export function spawnWalkers(W, mapId, blockedAt) {
   }
   W.updaters.push((T, dt) => {
     for (const w of list) {
-      const pos = w.p.root.position;
+      const pos = w.p.root.position; pos.y = W.heightAt ? W.heightAt(pos.x, pos.z) : 0;
       if (w.wait > 0) { w.wait -= dt; w.p.speed = 0; w.p.update(dt, T); continue; }
       const dx = w.tx - pos.x, dz = w.tz - pos.z, d = Math.hypot(dx, dz);
       if (d < .4) { w.wait = 1 + R() * 4; const nt = pick(); if (nt) { w.tx = nt[0]; w.tz = nt[1]; } w.p.speed = 0; w.p.update(dt, T); continue; }
