@@ -138,9 +138,12 @@ export function mat(name, opts = {}) {
 
 // ---------- 世界容器：負責碰撞、相機遮擋、互動點
 export class World {
+  addFloor(x, z, w, d, y) { this.floors.push({ x0: x - w / 2, z0: z - d / 2, x1: x + w / 2, z1: z + d / 2, y }); }
+  heightAt(x, z) { let y = 0; for (const f of this.floors) if (x > f.x0 && x < f.x1 && z > f.z0 && z < f.z1 && f.y > y) y = f.y; return y; }
   constructor(scene) {
     this.scene = scene; this.root = new THREE.Group(); scene.add(this.root);
     this.colliders = []; // {x0,z0,x1,z1}
+    this.floors = [];    // 可以站上去的高台（碼頭等）：{x0,z0,x1,z1,y}
     this.camBlock = [];  // meshes 擋相機
     this.roofs = [];     // {mesh, box} 進屋時隱藏
     this.spots = {};     // 劇情地點
@@ -263,7 +266,7 @@ export function house(W, o) {
     wall(sub, { x0: ax, z0: az, x1: bx, z1: bz, h: H, m, mIn, doors, windows: wins });
   }
   // 地板
-  const fl = box(w, .1, d, mat(floorTex, { rx: w / 3, ry: d / 3 }), 0, .02, 0, false); g.add(fl);
+  const fl = box(w, .1, d, mat(floorTex, { rx: w / 3, ry: d / 3 }), 0, -.045, 0, false); g.add(fl);
   // 樓上地板（第二層當天花板）
   if (floors > 1) g.add(box(w, .15, d, mat("paint", { color: 0xd9cfb8 }), 0, h, 0, false));
   // 天花板 + 屋頂（進屋時隱藏）
@@ -369,7 +372,7 @@ export function candle(W, x, z, y = .8) {
   const L = new THREE.PointLight(0xffa040, 1.2, 3.5, 1.8); L.position.y = .25; g.add(L);
   g.position.set(x, y, z); W.add(g); W.updaters?.push((t) => { L.intensity = 1.1 + Math.sin(t * 17 + x) * .2; }); return g;
 }
-export function rug(W, x, z, w = 3, d = 2, ry = 0) { const m = box(w, .02, d, mat("rug"), 0, .03, 0, false); m.position.set(x, .03, z); m.rotation.y = ry; W.add(m); return m; }
+export function rug(W, x, z, w = 3, d = 2, ry = 0) { const m = box(w, .02, d, mat("rug"), 0, .015, 0, false); m.position.set(x, .015, z); m.rotation.y = ry; W.add(m); return m; }
 export function desk(W, x, z, ry = 0) {
   const g = new THREE.Group(); const m = mat("darkwood");
   g.add(box(1.3, .06, .7, m, 0, .76, 0)); g.add(box(.4, .7, .66, m, -.42, .38, 0)); g.add(box(.4, .7, .66, m, .42, .38, 0));

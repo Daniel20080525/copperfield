@@ -29,22 +29,24 @@ export function createStory3D(api) {
   const chc = el(`<div id="s3c"></div>`), ov = el(`<div id="s3o"></div>`), skip = el(`<button id="s3skip">跳過這段 ⏭</button>`);
   const bar1 = el(`<div id="s3bar1"></div>`), bar2 = el(`<div id="s3bar2"></div>`);
   const nm = box.querySelector(".nm"), tx = box.querySelector(".tx");
-  let advance = null, typing = null, skipping = false;
+  let advance = null, typing = null, skipping = false, pendingChoice = null;
   const next = () => { if (typing) { typing(); return; } if (advance) { const a = advance; advance = null; a(); } };
   box.addEventListener("click", next);
   addEventListener("keydown", (e) => { if (box.style.display === "block" && (e.key === " " || e.key === "Enter" || e.key === "e" || e.key === "E")) { e.preventDefault(); next(); } });
-  skip.onclick = () => { skipping = true; next(); if (ov.style.display === "flex") ov.click(); };
+  skip.onclick = () => { skipping = true; if (typing) typing(); next(); if (pendingChoice) { const r = pendingChoice; pendingChoice = null; chc.style.display = "none"; r(-1); } if (ov.style.display === "flex") ov.click(); };
   const wait = () => new Promise((r) => (advance = r));
   async function type(name, text, narr) {
     nm.textContent = name || ""; tx.className = "tx" + (narr ? " narr" : ""); box.style.display = "block";
     if (skipping) { tx.textContent = text; return; }
     let i = 0, stop = false; tx.textContent = "";
     await new Promise((res) => { typing = () => { stop = true; }; const tick = () => { if (stop || i >= text.length) { tx.textContent = text; typing = null; res(); return; } tx.textContent = text.slice(0, ++i); setTimeout(tick, 28); }; tick(); });
+    if (skipping) return;
     await wait();
   }
   function choose(opts, prompt) {
-    if (skipping) return Promise.resolve(opts[opts.length - 1] === "繼續 →" ? opts.length - 1 : 0);
-    return new Promise((res) => {
+    if (skipping) return Promise.resolve(-1);
+    return new Promise((res0) => {
+      const res = (i) => { pendingChoice = null; res0(i); }; pendingChoice = res;
       chc.innerHTML = prompt ? `<div class="pr">${prompt}</div>` : ""; chc.style.display = "flex";
       opts.forEach((o, i) => { const b = document.createElement("button"); b.textContent = o; b.onclick = () => { chc.style.display = "none"; res(i); }; chc.appendChild(b); });
     });
@@ -109,7 +111,7 @@ export function createStory3D(api) {
         if (e.say !== ctx.hero) ctx.last = a;
       } else if (e.narr) { wide(); await type("", e.narr, true); }
       else if (e.show) { const a = api.getActor(e.show); a && a.setExpr && a.setExpr(e.expr); }
-      else if (e.choice) { box.style.display = "none"; const i = await choose(e.choice.map((c) => c.text)); await run(e.choice[i].then || [], ctx); }
+      else if (e.choice) { box.style.display = "none"; let i = await choose(e.choice.map((c) => c.text)); if (i < 0) i = 0; await run(e.choice[i].then || [], ctx); }
       else if (e.act) {
         box.style.display = "none"; wide();
         if (e.act.type === "hold") await choose([`按住不放：${e.act.label}`], e.act.prompt);
@@ -121,13 +123,13 @@ export function createStory3D(api) {
           box.style.display = "none"; wide();
           const opts = sp.map((s) => (seen.has(s) ? "✓ " : "") + s.label); if (seen.size >= need) opts.push("繼續 →");
           const i = await choose(opts, e.explore.prompt);
-          if (i >= sp.length) break; seen.add(sp[i]); await run(sp[i].then || [], ctx);
+          if (i < 0 || i >= sp.length) break; seen.add(sp[i]); await run(sp[i].then || [], ctx);
           if (seen.size === sp.length) break;
         }
       } else if (e.cg) { box.style.display = "none"; await overlay(`<img src="../art/cg_${e.cg}.jpg">`); }
       else if (e.diary) { box.style.display = "none"; await overlay(`<div class="pg"><b>— 日記 —</b>${e.diary}</div>`); }
       else if (e.card) { box.style.display = "none"; const c = e.card; await overlay(`<div class="pg"><b>${c[0] || ""}</b>${c.slice(1).filter(Boolean).join("\n\n")}</div>`); }
-      else if (e.game) { box.style.display = "none"; api.setCine(null); await api.game(ctx.ch, ctx.idx); }
+      else if (e.game) { if (skipping) continue; box.style.display = "none"; api.setCine(null); await api.game(ctx.ch, ctx.idx); frame(true); }
     }
   }
 

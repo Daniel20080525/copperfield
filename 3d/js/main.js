@@ -228,8 +228,7 @@ async function playBeat(beat) {
   // 劇情開始前，讓主角面對這段劇情的人
   const first = BEATS.findIndex((b) => b.ch === beat.ch) === BEATS.indexOf(beat);
   if (first) banner(`第 ${beat.ch + 1} 章`, window.STORY?.chapters[beat.ch]?.title || "");
-  await story3d.play(beat);
-  inStory = false;
+  try { await story3d.play(beat); } catch (e) { console.error(e); } finally { inStory = false; setCine(null); }
 }
 function fade(v, ms = 600) { const f = $("fade"); f.style.transition = `opacity ${ms}ms`; f.style.opacity = v; return new Promise((r) => setTimeout(r, ms + 30)); }
 function banner(title, sub) { const b = $("loc"); $("locT").textContent = title; $("locS").textContent = sub || ""; b.classList.remove("show"); void b.offsetWidth; b.classList.add("show"); }
@@ -410,10 +409,10 @@ function tick() {
     let d = a - player.ry; while (d > Math.PI) d -= Math.PI * 2; while (d < -Math.PI) d += Math.PI * 2; player.ry += d * Math.min(1, dt * 12);
   } else { player.vx *= .7; player.vz *= .7; }
   moveHero(player.vx * dt, player.vz * dt);
-  hero.root.position.set(player.x, 0, player.z); hero.root.rotation.y = player.ry;
+  hero.root.position.set(player.x, world.heightAt(player.x, player.z), player.z); hero.root.rotation.y = player.ry;
   hero.speed = Math.hypot(player.vx, player.vz); hero.update(dt, T);
   // NPC：靠近時轉頭看玩家
-  for (const k in npcs) { const p = npcs[k]; const dx = player.x - p.root.position.x, dz = player.z - p.root.position.z; if (!inStory && Math.hypot(dx, dz) < 5) { const want = Math.atan2(dx, dz); let d = want - p.root.rotation.y; while (d > Math.PI) d -= Math.PI * 2; while (d < -Math.PI) d += Math.PI * 2; p.root.rotation.y += d * Math.min(1, dt * 3); } p.speed = 0; p.update(dt, T); }
+  for (const k in npcs) { const p = npcs[k]; const dx = player.x - p.root.position.x, dz = player.z - p.root.position.z; if (!inStory && Math.hypot(dx, dz) < 5) { const want = Math.atan2(dx, dz); let d = want - p.root.rotation.y; while (d > Math.PI) d -= Math.PI * 2; while (d < -Math.PI) d += Math.PI * 2; p.root.rotation.y += d * Math.min(1, dt * 3); } p.root.position.y = world.heightAt(p.root.position.x, p.root.position.z); p.speed = 0; p.update(dt, T); }
   // 屋頂：進屋就隱藏
   for (const r of world.roofs) r.obj.visible = !(player.x > r.x0 && player.x < r.x1 && player.z > r.z0 && player.z < r.z1);
   const indoor = world.roofs.some((r) => !r.obj.visible);

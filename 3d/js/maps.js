@@ -154,7 +154,7 @@ export const MAPS = {
       K.memento(W, "ym_shell", -6, 14.5, .3, "船尾的小房間", "船屋旁邊的小棚子裡，龍蝦、螃蟹和小龍蝦扭成一大團。大衛睡在船尾的小房間，牆上掛著一面用牡蠣殼鑲邊的小鏡子，空氣裡永遠有魚的味道——他覺得這是全世界最棒的房間。");
       K.quest(W, "q_shell", -15, 15, .35, "最漂亮的貝殼", "一枚粉紅色、帶著螺紋的貝殼，在陽光下閃閃發亮。小艾蜜莉一定會喜歡。");
       // 木堤
-      const deck = box(2.6, .2, 18, mat("wood", { rx: 1, ry: 6 }), 14, .25, 22, true); W.add(deck);
+      const deck = box(2.6, .2, 18, mat("wood", { rx: 1, ry: 6 }), 14, .25, 22, true); W.add(deck); W.addFloor(14, 22, 2.6, 18, .35);
       for (let z = 14; z <= 30; z += 2.5) for (const sx of [12.8, 15.2]) W.add(cyl(.12, .12, 1.6, mat("darkwood"), 6, sx, -.3, z));
       W.add(box(.08, .9, 18, mat("darkwood"), 12.75, .8, 22)); W.add(box(.08, .9, 18, mat("darkwood"), 15.25, .8, 22));
       W.block(12.4, 13, 12.75, 31); W.block(15.25, 13, 15.6, 31); W.block(12.4, 30.9, 15.6, 32);
